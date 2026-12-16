@@ -28,29 +28,17 @@ local UI = { onChange = nil }
 _G.UI = UI
 
 local function fireChange(key, value)
-    if UI.onChange then
-        pcall(UI.onChange, key, value)
-    end
+    if UI.onChange then pcall(UI.onChange, key, value) end
 end
 
 local THEMES = {
-    LiquidGlass = {
-        name="Liquid Glass",
-        bgWin=Color3.fromRGB(20,16,34), transWin=0.5,
-        bgCard=Color3.fromRGB(30,24,50), transCard=0.55,
-        accent=Color3.fromRGB(157,78,221), accent2=Color3.fromRGB(199,125,255),
-        text=Color3.fromRGB(255,255,255), textDim=Color3.fromRGB(190,180,210),
-        border=Color3.fromRGB(255,255,255), borderTrans=0.55,
-        strokeThick=1.5,
-    },
     DarkPurple = {
         name="Dark Purple",
         bgWin=Color3.fromRGB(18,13,29), transWin=0.05,
         bgCard=Color3.fromRGB(27,22,43), transCard=0.25,
         accent=Color3.fromRGB(157,78,221), accent2=Color3.fromRGB(199,125,255),
         text=Color3.fromRGB(255,255,255), textDim=Color3.fromRGB(166,158,184),
-        border=Color3.fromRGB(157,78,221), borderTrans=0.7,
-        strokeThick=1,
+        border=Color3.fromRGB(157,78,221), borderTrans=0.7, strokeThick=1,
     },
     Dark = {
         name="Dark",
@@ -58,8 +46,7 @@ local THEMES = {
         bgCard=Color3.fromRGB(32,32,38), transCard=0.2,
         accent=Color3.fromRGB(10,132,255), accent2=Color3.fromRGB(90,180,255),
         text=Color3.fromRGB(255,255,255), textDim=Color3.fromRGB(150,150,160),
-        border=Color3.fromRGB(255,255,255), borderTrans=0.85,
-        strokeThick=1,
+        border=Color3.fromRGB(255,255,255), borderTrans=0.85, strokeThick=1,
     },
     Light = {
         name="Light",
@@ -67,13 +54,11 @@ local THEMES = {
         bgCard=Color3.fromRGB(255,255,255), transCard=0.15,
         accent=Color3.fromRGB(157,78,221), accent2=Color3.fromRGB(199,125,255),
         text=Color3.fromRGB(20,20,25), textDim=Color3.fromRGB(110,110,120),
-        border=Color3.fromRGB(0,0,0), borderTrans=0.85,
-        strokeThick=1,
+        border=Color3.fromRGB(0,0,0), borderTrans=0.85, strokeThick=1,
     },
 }
 
 local CurrentTheme = "DarkPurple"
-local CurrentAccent = nil
 local lang = "RU"
 local LOC = {
     RU = {
@@ -81,7 +66,7 @@ local LOC = {
         misc="Разное", configs="Конфиги", settings="Настройки",
         movement="Движение", speedhack="Спидхак", speed="Скорость", noclip="NoClip",
         camera="Камера", fov="FOV", fullbright="FullBright",
-        aimfov="FOV аима", aimsmooth="Плавность", aimcircle="Круг аима", aim_enable="Включить аим",
+        aimfov="FOV аима", aimsmooth="Плавность", aimcircle="Круг аима",
         world="Мир", fog="Туман", boxesp="Box ESP", waypoints="Метки",
         esp="ESP", esp_players="Игроки", esp_monsters="Монстры",
         esp_loot="Лут", esp_sellers="Продавцы", espsize="Размер ESP",
@@ -93,16 +78,11 @@ local LOC = {
         misc_fov="FOV", misc_smooth="Плавность",
         automation="Автоматизация", autoaim="Авто-аим", autoloot="Авто-лут", autosell="Авто-продажа",
         safety="Безопасность", confirmexit="Подтв. выхода", antiafk="Анти-АФК",
-        accent_color="Акцентный цвет", appearance="Внешний вид",
-        glassopacity="Прозрачность стекла", blurstrength="Сила размытия", corner="Скругление",
-        danger_zone="Опасная зона", reset_all="Сбросить всё",
-        reset_desc="Вернуть настройки по умолчанию", reset="Сброс",
-        search="Поиск профиля…", load="Загрузить", save="Сохранить",
-        themes="Темы", theme_glass="Liquid Glass", theme_purple="Dark Purple",
-        theme_dark="Dark", theme_light="Light",
+        themes="Темы", theme_purple="Тёмно-фиолетовый", theme_dark="Тёмный", theme_light="Светлый",
         language="Язык", ru="Русский", en="English",
+        live_preview="ПРЕДПРОСМОТР", esp_on="ESP ВКЛ", chams_esp="CHAMS + ESP", off="ВЫКЛ",
         choose_lang="Выберите язык", choose_sub="Choose language",
-        preview="ПРЕДПРОСМОТР",
+        search="Поиск профиля…", load="Загрузить", save="Сохранить",
         profiles={
             {name="Default", desc="Стандартный профиль · 12 настроек"},
             {name="PvP", desc="Аим + ESP · 18 настроек"},
@@ -115,7 +95,7 @@ local LOC = {
         misc="Misc", configs="Configs", settings="Settings",
         movement="Movement", speedhack="Speedhack", speed="Speed", noclip="NoClip",
         camera="Camera", fov="FOV", fullbright="FullBright",
-        aimfov="Aim FOV", aimsmooth="Smoothness", aimcircle="Aim Circle", aim_enable="Enable Aim",
+        aimfov="Aim FOV", aimsmooth="Smoothness", aimcircle="Aim Circle",
         world="World", fog="Fog", boxesp="Box ESP", waypoints="Waypoints",
         esp="ESP", esp_players="Players", esp_monsters="Monsters",
         esp_loot="Loot", esp_sellers="Sellers", espsize="ESP Size",
@@ -127,16 +107,11 @@ local LOC = {
         misc_fov="FOV", misc_smooth="Smoothness",
         automation="Automation", autoaim="Auto Aim", autoloot="Auto Loot", autosell="Auto Sell",
         safety="Safety", confirmexit="Confirm Exit", antiafk="Anti AFK",
-        accent_color="Accent Color", appearance="Appearance",
-        glassopacity="Glass Opacity", blurstrength="Blur Strength", corner="Corner Radius",
-        danger_zone="Danger Zone", reset_all="Reset All Settings",
-        reset_desc="Return settings to default", reset="Reset",
-        search="Search profile…", load="Load", save="Save",
-        themes="Themes", theme_glass="Liquid Glass", theme_purple="Dark Purple",
-        theme_dark="Dark", theme_light="Light",
+        themes="Themes", theme_purple="Dark Purple", theme_dark="Dark", theme_light="Light",
         language="Language", ru="Русский", en="English",
+        live_preview="LIVE PREVIEW", esp_on="ESP ON", chams_esp="CHAMS + ESP", off="OFF",
         choose_lang="Choose language", choose_sub="Выберите язык",
-        preview="LIVE PREVIEW",
+        search="Search profile…", load="Load", save="Save",
         profiles={
             {name="Default", desc="Standard profile · 12 settings"},
             {name="PvP", desc="Aim + ESP · 18 settings"},
@@ -171,17 +146,10 @@ local function stroke(i, c, t, tr)
     }, i)
 end
 local ThemeObjects = {
-    Backgrounds = {},
-    Cards = {},
-    Texts = {},
-    Dims = {},
-    Accents = {},
-    Strokes = {},
-    Tabs = {},
-    Toggles = {},
-    SliderFills = {},
-    ThemeButtons = {},
+    Backgrounds={}, Cards={}, Texts={}, Dims={}, Accents={}, Strokes={},
+    Tabs={}, Toggles={}, SliderFills={}, ThemeButtons={},
 }
+local LangObjects = {}
 
 local function regBackground(o) table.insert(ThemeObjects.Backgrounds, o) end
 local function regCard(o) table.insert(ThemeObjects.Cards, o) end
@@ -189,18 +157,15 @@ local function regText(o) table.insert(ThemeObjects.Texts, o) end
 local function regDim(o) table.insert(ThemeObjects.Dims, o) end
 local function regAccent(o) table.insert(ThemeObjects.Accents, o) end
 local function regStroke(o) table.insert(ThemeObjects.Strokes, o) end
+local function regLang(obj, key, transform)
+    table.insert(LangObjects, { obj=obj, key=key, transform=transform })
+end
+
+local curTab = "main"
+local tabBtns, tabPages = {}, {}
 
 local function UpdateTheme()
     local th = THEMES[CurrentTheme]
-    if CurrentAccent then
-        th.accent = CurrentAccent
-        th.accent2 = Color3.new(
-            math.min(1, CurrentAccent.R + 0.16),
-            math.min(1, CurrentAccent.G + 0.18),
-            math.min(1, CurrentAccent.B + 0.14)
-        )
-    end
-
     for _, o in ipairs(ThemeObjects.Backgrounds) do
         if o and o.Parent then
             TweenService:Create(o, TweenInfo.new(0.2), {
@@ -209,7 +174,6 @@ local function UpdateTheme()
             }):Play()
         end
     end
-
     for _, o in ipairs(ThemeObjects.Cards) do
         if o and o.Parent then
             TweenService:Create(o, TweenInfo.new(0.2), {
@@ -218,31 +182,21 @@ local function UpdateTheme()
             }):Play()
         end
     end
-
     for _, o in ipairs(ThemeObjects.Texts) do
         if o and o.Parent then
-            TweenService:Create(o, TweenInfo.new(0.2), {
-                TextColor3 = th.text,
-            }):Play()
+            TweenService:Create(o, TweenInfo.new(0.2), {TextColor3 = th.text}):Play()
         end
     end
-
     for _, o in ipairs(ThemeObjects.Dims) do
         if o and o.Parent then
-            TweenService:Create(o, TweenInfo.new(0.2), {
-                TextColor3 = th.textDim,
-            }):Play()
+            TweenService:Create(o, TweenInfo.new(0.2), {TextColor3 = th.textDim}):Play()
         end
     end
-
     for _, o in ipairs(ThemeObjects.Accents) do
         if o and o.Parent then
-            TweenService:Create(o, TweenInfo.new(0.2), {
-                BackgroundColor3 = th.accent,
-            }):Play()
+            TweenService:Create(o, TweenInfo.new(0.2), {BackgroundColor3 = th.accent}):Play()
         end
     end
-
     for _, o in ipairs(ThemeObjects.Strokes) do
         if o and o.Parent then
             TweenService:Create(o, TweenInfo.new(0.2), {
@@ -252,7 +206,6 @@ local function UpdateTheme()
             }):Play()
         end
     end
-
     for id, btn in pairs(ThemeObjects.Tabs) do
         local active = (id == curTab)
         TweenService:Create(btn, TweenInfo.new(0.2), {
@@ -274,7 +227,6 @@ local function UpdateTheme()
             }):Play()
         end
     end
-
     for key, b in pairs(ThemeObjects.ThemeButtons) do
         local active = (key == CurrentTheme)
         TweenService:Create(b, TweenInfo.new(0.2), {
@@ -285,27 +237,38 @@ local function UpdateTheme()
             TextColor3 = active and Color3.fromRGB(255,255,255) or th.text,
         }):Play()
     end
-
     for _, fill in ipairs(ThemeObjects.SliderFills) do
         if fill and fill.Parent then
-            TweenService:Create(fill, TweenInfo.new(0.2), {
-                BackgroundColor3 = th.accent,
-            }):Play()
+            TweenService:Create(fill, TweenInfo.new(0.2), {BackgroundColor3 = th.accent}):Play()
         end
     end
-
     for _, tg in ipairs(ThemeObjects.Toggles) do
         if tg and tg.Parent then
             local key = tg:GetAttribute("cfgKey")
             if key and state[key] then
-                TweenService:Create(tg, TweenInfo.new(0.2), {
-                    BackgroundColor3 = th.accent,
-                }):Play()
+                TweenService:Create(tg, TweenInfo.new(0.2), {BackgroundColor3 = th.accent}):Play()
             end
         end
     end
 end
 
+local function applyLang()
+    for _, e in ipairs(LangObjects) do
+        if e.obj and e.obj.Parent then
+            local txt = T(e.key)
+            if e.transform then txt = e.transform(txt) end
+            e.obj.Text = txt
+        end
+    end
+    for id, btn in pairs(tabBtns) do
+        local lbl = btn:FindFirstChild("Label")
+        if lbl then lbl.Text = T(id) end
+    end
+    if brandName then brandName.Text = T("title") end
+    if searchInput then searchInput.PlaceholderText = T("search") end
+    if rebuildProfiles then rebuildProfiles() end
+    refreshTabs()
+end
 local gui = new("ScreenGui", {
     Name="sAs_iOS", ResetOnSpawn=false, IgnoreGuiInset=true,
     DisplayOrder=1000, ZIndexBehavior=Enum.ZIndexBehavior.Sibling,
@@ -322,11 +285,13 @@ corner(MainFrame, 20)
 local mainStroke = stroke(MainFrame, THEMES[CurrentTheme].border, THEMES[CurrentTheme].strokeThick, THEMES[CurrentTheme].borderTrans)
 regBackground(MainFrame)
 regStroke(mainStroke)
+
 local TopBar = new("Frame", {
     Name="TopBar", Size=UDim2.new(1,0,0,40),
     Position=UDim2.new(0,0,0,0),
-    BackgroundTransparency=1, Active=true,
+    BackgroundTransparency=1, Active=true, ClipsDescendants=true,
 }, MainFrame)
+corner(TopBar, 20)
 
 local CloseButton = new("TextButton", {
     Name="CloseButton", Size=UDim2.new(0,28,0,28),
@@ -361,6 +326,7 @@ local Sidebar = new("Frame", {
     BackgroundTransparency=THEMES[CurrentTheme].transCard + 0.1,
     BorderSizePixel=0, ClipsDescendants=true,
 }, MainFrame)
+corner(Sidebar, 20)
 local sideStroke = stroke(Sidebar, THEMES[CurrentTheme].border, 1, 0.9)
 regCard(Sidebar)
 regStroke(sideStroke)
@@ -392,7 +358,6 @@ local brandName = new("TextLabel", {
     TextXAlignment=Enum.TextXAlignment.Left,
 }, brand)
 regText(brandName)
-
 local tabs = {
     {id="main", icon="◈"},
     {id="visuals", icon="◉"},
@@ -401,8 +366,6 @@ local tabs = {
     {id="configs", icon="▤"},
     {id="settings", icon="⚙"},
 }
-local tabBtns, tabPages = {}, {}
-local curTab = "main"
 
 local tabList = new("Frame", {
     Size=UDim2.new(1,-16,1,-210), Position=UDim2.new(0,8,0,116),
@@ -417,6 +380,7 @@ local content = new("Frame", {
     Position=UDim2.new(0,190,0,40),
     BackgroundTransparency=1, ClipsDescendants=true,
 }, MainFrame)
+
 local function refreshTabs()
     local th = THEMES[CurrentTheme]
     for id, btn in pairs(tabBtns) do
@@ -494,7 +458,6 @@ for i, t in ipairs(tabs) do
     }, page)
     tabPages[t.id] = page
 end
-
 local function makeCard(parent, title, height, order)
     local th = THEMES[CurrentTheme]
     local card = new("Frame", {
@@ -510,14 +473,16 @@ local function makeCard(parent, title, height, order)
     if title then
         local lbl = new("TextLabel", {
             Size=UDim2.new(1,-24,0,20), Position=UDim2.new(0,12,0,6),
-            BackgroundTransparency=1, Text=string.upper(title),
+            BackgroundTransparency=1, Text=string.upper(T(title)),
             TextColor3=th.textDim, Font=Enum.Font.GothamBold, TextSize=10,
             TextXAlignment=Enum.TextXAlignment.Left,
         }, card)
         regDim(lbl)
+        regLang(lbl, title, function(s) return string.upper(s) end)
     end
     return card
 end
+
 local function makeRow(parent, label, y)
     local th = THEMES[CurrentTheme]
     local row = new("Frame", {
@@ -531,6 +496,7 @@ local function makeRow(parent, label, y)
         TextXAlignment=Enum.TextXAlignment.Left,
     }, row)
     regText(lbl)
+    regLang(lbl, label)
     return row
 end
 
@@ -655,22 +621,22 @@ local function makeColor(parent, y, key, callback)
 end
 
 local mainPage = tabPages["main"]
-local mc1 = makeCard(mainPage, T("movement"), 168, 1)
+local mc1 = makeCard(mainPage, "movement", 168, 1)
 makeToggle(mc1, 26, "speedhack", false)
 makeSlider(mc1, 62, "speed", 16, 300, 1)
 makeToggle(mc1, 98, "noclip", false)
 
-local mc2 = makeCard(mainPage, T("camera"), 96, 2)
+local mc2 = makeCard(mainPage, "camera", 96, 2)
 makeSlider(mc2, 26, "fov", 70, 140, 1)
 makeToggle(mc2, 62, "fullbright", false)
 
-local mc3 = makeCard(mainPage, T("world"), 132, 3)
+local mc3 = makeCard(mainPage, "world", 132, 3)
 makeToggle(mc3, 26, "fog", false)
 makeToggle(mc3, 62, "boxesp", false)
 makeToggle(mc3, 98, "waypoints", false)
 
 local visPage = tabPages["visuals"]
-local vc1 = makeCard(visPage, T("esp"), 236, 1)
+local vc1 = makeCard(visPage, "esp", 236, 1)
 makeToggle(vc1, 26, "esp_players", true)
 makeToggle(vc1, 62, "esp_monsters", true)
 makeToggle(vc1, 98, "esp_loot", false)
@@ -678,40 +644,40 @@ makeToggle(vc1, 134, "esp_sellers", false)
 makeSlider(vc1, 170, "espsize", 10, 300, 10)
 makeColor(vc1, 200, "pcolor")
 
-local vc2 = makeCard(visPage, T("chams"), 200, 2)
+local vc2 = makeCard(visPage, "chams", 200, 2)
 makeToggle(vc2, 26, "chams", false)
 makeToggle(vc2, 62, "chams_players", true)
 makeToggle(vc2, 98, "chams_monsters", true)
 makeColor(vc2, 134, "chams_pcolor")
 makeSlider(vc2, 170, "chamstransp", 0, 1, 0.05)
 
-local vc3 = makeCard(visPage, T("effects"), 168, 3)
+local vc3 = makeCard(visPage, "effects", 168, 3)
 makeToggle(vc3, 26, "effect_orbit", false)
 makeToggle(vc3, 62, "effect_fireflies", false)
 makeColor(vc3, 98, "effect_color")
 
 local aimPage = tabPages["aim"]
-local ac1 = makeCard(aimPage, T("aim"), 168, 1)
+local ac1 = makeCard(aimPage, "aim", 168, 1)
 makeToggle(ac1, 26, "aim", false)
 makeSlider(ac1, 62, "aimfov", 10, 600, 5)
 makeSlider(ac1, 98, "aimsmooth", 1, 20, 1)
 makeToggle(ac1, 134, "aimcircle", false)
 local miscPage = tabPages["misc"]
-local mm1 = makeCard(miscPage, T("interface"), 132, 1)
+local mm1 = makeCard(miscPage, "interface", 132, 1)
 makeToggle(mm1, 26, "animations", true)
 makeToggle(mm1, 62, "blur", true)
 makeToggle(mm1, 98, "gradient", true)
 
-local mm2 = makeCard(miscPage, T("camera"), 96, 2)
+local mm2 = makeCard(miscPage, "camera", 96, 2)
 makeSlider(mm2, 26, "misc_fov", 70, 140, 1)
 makeSlider(mm2, 62, "misc_smooth", 1, 20, 1)
 
-local mm3 = makeCard(miscPage, T("automation"), 132, 3)
+local mm3 = makeCard(miscPage, "automation", 132, 3)
 makeToggle(mm3, 26, "autoaim", false)
 makeToggle(mm3, 62, "autoloot", false)
 makeToggle(mm3, 98, "autosell", false)
 
-local mm4 = makeCard(miscPage, T("safety"), 132, 4)
+local mm4 = makeCard(miscPage, "safety", 132, 4)
 makeToggle(mm4, 26, "confirmexit", true)
 makeToggle(mm4, 62, "antiafk", true)
 
@@ -786,6 +752,7 @@ local function rebuildProfiles()
         local loadStroke = stroke(loadBtn, th.border, 1, 0.85)
         regText(loadBtn)
         regStroke(loadStroke)
+        regLang(loadBtn, "load")
 
         local saveBtn = new("TextButton", {
             Size=UDim2.new(0,60,0,30), Position=UDim2.new(1,-72,0.5,-15),
@@ -797,20 +764,17 @@ local function rebuildProfiles()
         local saveStroke = stroke(saveBtn, th.border, 1, 0.85)
         regText(saveBtn)
         regStroke(saveStroke)
+        regLang(saveBtn, "save")
 
         loadBtn.MouseButton1Click:Connect(function()
             loadBtn.Text = "✓"
             fireChange("_profileLoaded", p.name)
-            task.delay(1.2, function()
-                loadBtn.Text = T("load")
-            end)
+            task.delay(1.2, function() loadBtn.Text = T("load") end)
         end)
         saveBtn.MouseButton1Click:Connect(function()
             saveBtn.Text = "✓"
             fireChange("_profileSaved", p.name)
-            task.delay(1.2, function()
-                saveBtn.Text = T("save")
-            end)
+            task.delay(1.2, function() saveBtn.Text = T("save") end)
         end)
 
         table.insert(profileCards, card)
@@ -818,16 +782,17 @@ local function rebuildProfiles()
 end
 local setPage = tabPages["settings"]
 
-local themeCard = makeCard(setPage, T("themes"), 132, 1)
+local themeCard = makeCard(setPage, "themes", 132, 1)
 local themeBtns = {}
-local themeOrder = {"LiquidGlass", "DarkPurple", "Dark", "Light"}
+local themeOrder = {"DarkPurple", "Dark", "Light"}
 for i, key in ipairs(themeOrder) do
     local th = THEMES[CurrentTheme]
     local b = new("TextButton", {
-        Size=UDim2.new(0,150,0,30),
-        Position=UDim2.new(0, 16 + ((i-1) % 2) * 160, 0, 32 + math.floor((i-1)/2) * 38),
+        Size=UDim2.new(0,200,0,34),
+        Position=UDim2.new(0, 16, 0, 32 + (i-1) * 42),
         BackgroundColor3=th.bgCard, BackgroundTransparency=th.transCard,
-        Text=THEMES[key].name, TextColor3=th.text,
+        Text=T("theme_"..(key=="DarkPurple" and "purple" or (key=="Dark" and "dark" or "light"))),
+        TextColor3=th.text,
         Font=Enum.Font.GothamBold, TextSize=12, AutoButtonColor=false,
     }, themeCard)
     corner(b, 10)
@@ -844,26 +809,7 @@ for i, key in ipairs(themeOrder) do
     ThemeObjects.ThemeButtons[key] = b
 end
 
-local accentCard = makeCard(setPage, T("accent_color"), 92, 2)
-local accents = {
-    Color3.fromRGB(157,78,221), Color3.fromRGB(124,58,237), Color3.fromRGB(177,74,237),
-    Color3.fromRGB(217,70,239), Color3.fromRGB(99,102,241), Color3.fromRGB(168,85,247),
-}
-for i, c in ipairs(accents) do
-    local dot = new("TextButton", {
-        Size=UDim2.new(0,30,0,30), Position=UDim2.new(0,16+(i-1)*40,0,42),
-        BackgroundColor3=c, Text="", AutoButtonColor=false,
-    }, accentCard)
-    corner(dot, 15)
-    stroke(dot, Color3.fromRGB(255,255,255), 1, 0.9)
-
-    dot.MouseButton1Click:Connect(function()
-        CurrentAccent = c
-        UpdateTheme()
-    end)
-end
-
-local langCard = makeCard(setPage, T("language"), 92, 3)
+local langCard = makeCard(setPage, "language", 92, 2)
 local ruBtn = new("TextButton", {
     Size=UDim2.new(0,140,0,34), Position=UDim2.new(0,16,0,42),
     BackgroundColor3=THEMES[CurrentTheme].accent, BackgroundTransparency=0.25,
@@ -882,17 +828,6 @@ local enBtn = new("TextButton", {
 corner(enBtn, 10)
 stroke(enBtn, THEMES[CurrentTheme].border, 1, 0.85)
 
-local function applyLang()
-    for id, btn in pairs(tabBtns) do
-        local lbl = btn:FindFirstChild("Label")
-        if lbl then lbl.Text = T(id) end
-    end
-    brandName.Text = T("title")
-    searchInput.PlaceholderText = T("search")
-    rebuildProfiles()
-    refreshTabs()
-end
-
 ruBtn.MouseButton1Click:Connect(function()
     lang = "RU"
     ruBtn.BackgroundColor3 = THEMES[CurrentTheme].accent
@@ -910,6 +845,7 @@ enBtn.MouseButton1Click:Connect(function()
     ruBtn.BackgroundTransparency = 0.92
     applyLang()
 end)
+
 local ToggleIcon = new("TextButton", {
     Name="ToggleIcon", Size=UDim2.new(0,44,0,44),
     Position=UDim2.new(0, 20, 0.5, -22),
@@ -922,7 +858,6 @@ local ToggleIcon = new("TextButton", {
 corner(ToggleIcon, 22)
 local toggleStroke = stroke(ToggleIcon, THEMES[CurrentTheme].border, 1, 0.9)
 regStroke(toggleStroke)
-
 local function setMenuVisible(visible)
     MainFrame.Visible = visible
     ToggleIcon.Visible = not visible
@@ -1005,7 +940,7 @@ local langBg = new("Frame", {
     BackgroundTransparency=1,
     BorderSizePixel=0,
 }, langScreen)
-local langBgStroke = stroke(langBg, Color3.fromRGB(255,255,255), 1, 1)
+stroke(langBg, Color3.fromRGB(255,255,255), 1, 1)
 
 new("TextLabel", {
     Size=UDim2.new(1,0,0,60), Position=UDim2.new(0,0,0.22,0),
