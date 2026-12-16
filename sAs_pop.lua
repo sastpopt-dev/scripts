@@ -6,7 +6,6 @@ local Camera = Workspace.CurrentCamera
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
-local HttpService = game:GetService("HttpService")
 
 local LP = Players.LocalPlayer
 local P = Players
@@ -29,44 +28,41 @@ local CFG = {
     SJ = false, Speed = 22, NoClip = false,
     FOV = 90, FB = false,
     Aim = false, AimFOV = 200, AimSmooth = 5, AimShowCircle = false,
-    P_ESP = false, P_Color = Color3.fromRGB(0,170,255), P_HiddenColor = Color3.fromRGB(255, 50, 50), P_Dst = 500,
+    P_ESP = false, P_Color = Color3.fromRGB(0,170,255), P_HiddenColor = Color3.fromRGB(255,50,50), P_Dst = 500,
     M_ESP = false, M_Dst = 500,
     L_ESP = false, L_Dst = 500,
     S_ESP = false, S_Color = Color3.fromRGB(0,255,120), S_Dst = 500,
     ESP_Name = true, ESP_Dist = true, ESP_Size = 100, IgnoreDead = true,
     Chams = false, ChamsPlayers = true, ChamsMonsters = true,
     ChamsRange = 500,
-    ChamsVisibleColor = Color3.fromRGB(0, 150, 255),
-    ChamsHiddenColor  = Color3.fromRGB(255, 50, 50),
-    MonsterVisibleColor = Color3.fromRGB(0, 255, 100),
-    MonsterHiddenColor  = Color3.fromRGB(255, 50, 50),
+    ChamsVisibleColor = Color3.fromRGB(0,150,255),
+    ChamsHiddenColor = Color3.fromRGB(255,50,50),
+    MonsterVisibleColor = Color3.fromRGB(0,255,100),
+    MonsterHiddenColor = Color3.fromRGB(255,50,50),
     ChamsTransparency = 0.5, ChamsOutline = true,
     Theme = "Glass",
-    MenuColor = Color3.fromRGB(14, 14, 20),
-    MenuAccent = Color3.fromRGB(88, 101, 242),
-    MenuTextColor = Color3.fromRGB(240, 240, 245),
+    MenuColor = Color3.fromRGB(14,14,20),
+    MenuAccent = Color3.fromRGB(88,101,242),
+    MenuTextColor = Color3.fromRGB(240,240,245),
     MenuSizeX = 680, MenuSizeY = 480,
-    ToggleBtnSize = 64, ToggleBtnColor = Color3.fromRGB(14, 14, 20),
-    ToggleBtnTextColor = Color3.fromRGB(255, 255, 255),
+    ToggleBtnSize = 64, ToggleBtnColor = Color3.fromRGB(14,14,20),
+    ToggleBtnTextColor = Color3.fromRGB(255,255,255),
     ToggleBtnVisible = true,
     MenuBlur = 80, MenuGlow = false, MenuGlowSize = 3,
     MenuShadow = true, MenuCorner = 20,
     MenuGradient = true, MenuAnimations = true,
     MenuBackdropBlur = false, MenuBackdropBlurSize = 15,
     SelectedEffect = "None",
-    EffectColor = Color3.fromRGB(0, 170, 255),
+    EffectColor = Color3.fromRGB(0,170,255),
     EffectSpeed = 1, EffectTransparency = 0.4,
     EffectSize = 1, EffectAmount = 1,
     EffectOrbitRadius = 5, EffectOrbitGlow = true,
     EffectGlowDistance = 4, EffectRGB = false,
-    FogEnabled = false, FogColor = Color3.fromRGB(200, 200, 200),
+    FogEnabled = false, FogColor = Color3.fromRGB(200,200,200),
     FogStart = 30, FogEnd = 150,
     BoxESP = false, Waypoints = false,
     Language = "RU", ConfirmExit = true,
 }
-
-local SAVE_FILE = "sAs_pop_ultimate.json"
-local hasFS = (typeof(writefile) == "function") and (typeof(readfile) == "function")
 local LOC = {
     RU = {
         title = "sAs_pop", subtitle = "ULTIMATE v7",
@@ -202,6 +198,7 @@ local function TEffect(name)
     local tbl = lang.effect_names or LOC.RU.effect_names
     return tbl[name] or name
 end
+
 local function Notify(text, color)
     local gui = Instance.new("ScreenGui")
     gui.Name = "sAs_pop_Notify"
@@ -211,7 +208,7 @@ local function Notify(text, color)
     local lbl = Instance.new("TextLabel", gui)
     lbl.Size = UDim2.new(0, 320, 0, 44)
     lbl.Position = UDim2.new(0.5, -160, 0, -60)
-    lbl.BackgroundColor3 = color or Color3.fromRGB(88, 101, 242)
+    lbl.BackgroundColor3 = color or Color3.fromRGB(88,101,242)
     lbl.TextColor3 = Color3.new(1,1,1)
     lbl.Text = text
     lbl.Font = FNM
@@ -228,32 +225,6 @@ local function Notify(text, color)
         t.Completed:Connect(function() gui:Destroy() end)
     end)
 end
-
-local function SaveCFG(silent)
-    if not hasFS then return end
-    pcall(function()
-        local data = {}
-        for k, v in pairs(CFG) do
-            if typeof(v) == "Color3" then data[k] = {__c = true, r = v.R, g = v.G, b = v.B}
-            elseif typeof(v) == "boolean" or typeof(v) == "number" or typeof(v) == "string" then data[k] = v end
-        end
-        writefile(SAVE_FILE, HttpService:JSONEncode(data))
-    end)
-end
-
-local function LoadCFG()
-    if not hasFS then return end
-    pcall(function()
-        if not isfile(SAVE_FILE) then return end
-        local data = HttpService:JSONDecode(readfile(SAVE_FILE))
-        for k, v in pairs(data) do
-            if type(v) == "table" and v.__c then CFG[k] = Color3.new(v.r, v.g, v.b)
-            elseif CFG[k] ~= nil and type(v) == type(CFG[k]) then CFG[k] = v end
-        end
-    end)
-end
-LoadCFG()
-
 local Monsters, Loot, Sellers = {}, {}, {}
 local ActiveESP = {}
 local ActiveChams = {}
@@ -286,6 +257,7 @@ local function IsSeller(o)
     end
     return false
 end
+
 task.spawn(function()
     while task.wait(1.5) do
         local m, l, s = {}, {}, {}
@@ -312,7 +284,6 @@ local function GetMonsterColor(model, visible)
     if visible == nil then visible = true end
     return visible and CFG.MonsterVisibleColor or CFG.MonsterHiddenColor
 end
-
 local function ClosestMob()
     local best, bestD = nil, CFG.AimFOV
     local ctr = Vector2.new(CAM.ViewportSize.X*0.5, CAM.ViewportSize.Y*0.5)
@@ -372,7 +343,7 @@ RS.RenderStepped:Connect(function(dt)
                     task.spawn(function()
                         task.wait(0.1)
                         for _, p in ipairs(char:GetDescendants()) do
-                            if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and p.Name ~= "RightHand" and p.Name ~= "LeftHand" and p.Name ~= "RightUpperArm" and p.Name ~= "LeftUpperArm" and p.Name ~= "RightLowerArm" and p.Name ~= "LeftLowerArm" and not p:FindFirstChild("Weapon") then
+                            if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and not p:FindFirstChild("Weapon") then
                                 p.CanCollide = true
                             end
                         end
@@ -426,7 +397,7 @@ local function RefreshESP(o, clr, name, key, maxD)
         b.Size = UDim2.new(0, 200 * (CFG.ESP_Size / 100), 0, 34 * (CFG.ESP_Size / 100))
         b.Adornee = root; b.Parent = GUIPARENT
         local frame = Instance.new("Frame", b)
-        frame.Size = UDim2.new(1, 0, 1, 0); frame.BackgroundColor3 = Color3.new(0, 0, 0); frame.BackgroundTransparency = 0.4
+        frame.Size = UDim2.new(1, 0, 1, 0); frame.BackgroundColor3 = Color3.new(0,0,0); frame.BackgroundTransparency = 0.4
         Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 6)
         local stroke = Instance.new("UIStroke", frame)
         stroke.Color = clr; stroke.Thickness = 1.5
@@ -677,7 +648,6 @@ local function StartEffectByName(name)
 end
 
 local function RefreshEffects() StartEffectByName(CFG.SelectedEffect) end
--- Box ESP + Waypoints
 local function getBoxColor(crate)
     local bestColor = crate.Color
     for _, child in pairs(crate:GetChildren()) do
