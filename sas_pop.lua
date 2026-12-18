@@ -2376,7 +2376,7 @@ RS.RenderStepped:Connect(function(dt)
         end
     end
 
-        if previewRefs.chamsGlow then
+    if previewRefs.chamsGlow then
         if Config.chams_pulse and Config.chams then
             local pulse = 0.5 + 0.5 * math.sin(now * 4)
             local baseTrans = 1 - math.clamp(Config.chams_opacity, 0.05, 0.95)
@@ -2450,14 +2450,13 @@ mainCanvas.Visible = false
 welcomeDim.Visible = false
 welcomeCard.Visible = false
 
--- ШАГ 1: окно выбора языка
 langCard.BackgroundTransparency = 1
 langStroke.Transparency = 1
 langCard.Position = UDim2.new(0.5, 0, 0.5, 60)
 tween(langCard, 0.45, { BackgroundTransparency = 0.08, Position = UDim2.new(0.5, 0, 0.5, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 tween(langStroke, 0.45, { Transparency = 0.75 })
 
-local function selectLanguageAndProceed(code)
+function selectLanguageAndProceed(code)
     Config.language = code
     refreshLanguage()
     refreshLangButtons()
@@ -2467,7 +2466,6 @@ local function selectLanguageAndProceed(code)
     task.wait(0.32)
     langGui:Destroy()
 
-    -- ШАГ 2: приветствие
     welcomeDim.Visible = true
     welcomeCard.Visible = true
     welcomeCard.GroupTransparency = 1
@@ -2488,7 +2486,6 @@ local function selectLanguageAndProceed(code)
         task.wait(0.34)
         welcomeGui:Destroy()
 
-        -- ШАГ 3: главное меню
         mainCanvas.Visible = true
         mainCanvas.GroupTransparency = 1
         mainCanvas.Position = UDim2.new(0.5, 0, 0.5, 28)
@@ -2510,7 +2507,9 @@ end
 
 for code, data in pairs(langButtons) do
     data.btn.MouseButton1Click:Connect(function()
-        selectLanguageAndProceed(code)
+        if type(selectLanguageAndProceed) == "function" then
+            selectLanguageAndProceed(code)
+        end
     end)
 end
 
