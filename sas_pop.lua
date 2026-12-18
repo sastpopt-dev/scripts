@@ -1,20 +1,24 @@
-local Players          = game:GetService("Players")
-local RunService       = game:GetService("RunService")
-local Lighting         = game:GetService("Lighting")
-local Workspace        = game:GetService("Workspace")
-local TweenService     = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
-local CoreGui          = game:GetService("CoreGui")
-local HttpService      = game:GetService("HttpService")
+-- ============================================================
+-- SusPop Studio · sAs_pop Premium · Full Fixed Build
+-- ============================================================
 
-local LP  = Players.LocalPlayer
-local P   = Players
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+local HttpService = game:GetService("HttpService")
+
+local LP = Players.LocalPlayer
+local P = Players
 local CAM = Workspace.CurrentCamera
-local L   = Lighting
-local RS  = RunService
-local TS  = TweenService
+local L = Lighting
+local RS = RunService
+local TS = TweenService
 local UIS = UserInputService
-local FB  = Enum.Font.GothamBold
+local FB = Enum.Font.GothamBold
 local FNM = Enum.Font.GothamMedium
 
 local function GetGuiParent()
@@ -24,189 +28,76 @@ local function GetGuiParent()
 end
 local GUIPARENT = GetGuiParent()
 
+for _, name in ipairs({"sAs_pop_Welcome","sAs_pop_HUD","sAs_pop_Menu","sAs_pop_Particles","sAs_pop_AimCircle"}) do
+    local old = GUIPARENT:FindFirstChild(name)
+    if old then old:Destroy() end
+end
+
 local hasFS = (typeof(writefile) == "function") and (typeof(readfile) == "function")
 local SAVE_FILE = "sAs_pop_config.json"
 
 local Config = {
     speedhack=false, speed=22, noclip=false,
     fov=90, fullbright=false, nofog=true,
+
     aim=false, aim_fov=90, aim_smooth=5, aim_circle=true,
     aim_color=Color3.fromRGB(124,92,255),
+
     tracker=false, tracker_mode="legit", tracker_speed=50,
     tracker_radius=80, tracker_line=false,
     tracker_line_color=Color3.fromRGB(34,211,238),
+
     tracers=false, tracers_color=Color3.fromRGB(34,211,238),
     tracers_rainbow=false, tracers_style="glow",
     tracers_life=2.0, tracers_width=2, tracers_hitmarker=true,
+
     p_esp=false, p_color=Color3.fromRGB(0,170,255),
-    p_hidden=Color3.fromRGB(255,50,50), p_dist=500,
-    p_hp=true, p_glow=true, p_glow_intensity=60,
+    p_dist=500, p_hp=true,
     esp_show_name=true, esp_show_dist=true, esp_show_hp=true,
     esp_max_dist=500, esp_opacity=0.85, esp_glow=true,
-    esp_box_color=Color3.fromRGB(0,170,255),
     esp_name_color=Color3.fromRGB(245,247,250),
     esp_hp_color=Color3.fromRGB(0,255,100),
     esp_hp_bg=Color3.fromRGB(30,30,30),
     esp_glow_color=Color3.fromRGB(0,170,255),
     esp_glow_int=60,
+
     m_esp=false, m_color=Color3.fromRGB(0,255,120),
     m_dist=500, m_hp=true,
     l_esp=false, l_dist=500,
     s_esp=false, s_color=Color3.fromRGB(0,255,120), s_dist=500,
-    boxes_esp=false, boxes_color=Color3.fromRGB(245,158,11),
-    waypoints=false,
+
     chams=false, chams_players=true, chams_monsters=true,
     chams_range=500,
-    chams_vis=Color3.fromRGB(0,150,255), chams_hid=Color3.fromRGB(255,50,50),
     chams_color=Color3.fromRGB(0,150,255),
-    chams_color_hidden=Color3.fromRGB(255,50,50),
+    chams_outline_color=Color3.fromRGB(0,150,255),
     chams_monster_color=Color3.fromRGB(0,255,120),
     chams_monster_outline_color=Color3.fromRGB(0,255,120),
     chams_opacity=0.35,
     chams_outline=true,
-    chams_outline_color=Color3.fromRGB(0,150,255),
     chams_pulse=true,
     chams_pulse_speed=1.5,
-    chams_transp=0.5,
-    fx_enabled=false, fx_mode="sparks",
-    fx_show="menu", fx_count=45, fx_size=3,
-    fx_glow=50, fx_direction="bottomToTop",
+
+    fx_enabled=false,
+    fx_show="menu",
+    fx_mode="sparks",
+    fx_count=45, fx_size=3, fx_glow=50,
+    fx_direction="bottomToTop",
     fx_spawn_area=80, fx_speed=1.0, fx_turbulence=30,
     fx_color_sync=true, fx_color=Color3.fromRGB(124,92,255),
     fx_random=false,
+
     vignette=false, vignette_color=Color3.fromRGB(0,0,0),
     vignette_intensity=50,
     ripple=false, parallax=false,
-    glass_alpha=0.45, glass_blur=24, corner_radius=16,
-    menu_scale=1.0, theme="glass", accent="purple",
+
+    glass_alpha=0.45, corner_radius=16,
+    menu_scale=1.0, theme="glass",
     language="RU", hud_visible=true,
     _loaded=false,
 }
 
 local DEFAULTS = {}
 for k,v in pairs(Config) do DEFAULTS[k] = v end
-local LOC = {
-    RU = {
-        title="Главная", visuals="Визуал", aim="Аим", misc="Прочее",
-        configs="Конфиги", settings="Настройки",
-        section_esp="ESP", section_chams="Chams", section_fx="Частицы",
-        section_screen="Экранные эффекты", section_aim="АИМ",
-        section_tracker="Авто-трекер", section_tracers="Трейсеры пуль",
-        section_move="Движение", section_configs="Менеджер конфигов",
-        section_appearance="Внешний вид", section_hud="HUD",
-        p_esp="ESP игроки", p_hp="HP-полоса (игроки)", p_glow="Свечение ESP",
-        p_glow_intensity="Интенсивность свечения", p_dist="Дистанция ESP",
-        esp_show_name="Имя", esp_show_dist="Дистанция", esp_show_hp="HP-полоса",
-        esp_max_dist="Макс. дистанция", esp_opacity="Прозрачность рамки",
-        esp_box_color="Цвет рамки", esp_name_color="Цвет имени",
-        esp_hp_color="Цвет HP", esp_glow_color="Цвет свечения",
-        m_esp="ESP монстры", m_hp="HP-полоса (монстры)",
-        m_dist="Дистанция монстров", l_esp="ESP лут", s_esp="ESP продавцы",
-        boxes_esp="ESP ящики", waypoints="Метки",
-        fullbright="FullBright", nofog="Убрать туман",
-        chams="Включить Chams", chams_players="Chams игроки",
-        chams_monsters="Chams монстры", chams_range="Дальность Chams",
-        chams_transp="Прозрачность", chams_outline="Обводка",
-        chams_opacity="Прозрачность Chams", chams_pulse="Материализация (пульсация)",
-        chams_pulse_speed="Скорость пульсации",
-        chams_color="Цвет Chams", chams_outline_color="Цвет обводки",
-        chams_monster_color="Цвет Chams (монстры)",
-        chams_monster_outline_color="Цвет обводки (монстры)",
-        fx_enabled="Включить частицы", fx_count="Количество",
-        fx_size="Размер", fx_glow="Свечение", fx_speed="Скорость",
-        fx_turbulence="Турбулентность",
-        vignette="Виньетка", vignette_intensity="Интенсивность виньетки",
-        ripple="Touch Ripple", parallax="3D-параллакс",
-        aim="Включить аим", aim_fov="FOV аима", aim_smooth="Плавность",
-        aim_circle="Круг аима",
-        tracker="Авто-трекер цели", tracker_speed="Скорость сопровождения",
-        tracker_radius="Зона захвата (px)", tracker_line="Линия до цели",
-        tracers="Трейсеры пуль", tracers_rainbow="Радужный градиент",
-        tracers_life="Время жизни следа", tracers_width="Толщина линии",
-        tracers_hitmarker="Маркер попадания",
-        speedhack="Спидхак", speed="Скорость", noclip="NoClip",
-        fov="FOV камеры",
-        glass_alpha="Прозрачность фона", glass_blur="Сила размытия",
-        corner_radius="Скругление углов", menu_scale="Масштаб меню",
-        hud_visible="Показывать HUD",
-        panic="⛔ Panic Key · выгрузить всё",
-        reset="↺ Сбросить настройки",
-        profile="Профиль", quick="Быстрые действия",
-        status="Premium · активен",
-        save="Сохранить", export="Экспорт в буфер",
-        import="Импорт из буфера",
-        cfg_placeholder="Название конфига...",
-        welcome_title="SusPop приветствует вас",
-        welcome_sub="Интерфейс успешно загружен",
-        lang_ru="Русский", lang_en="English",
-    },
-    EN = {
-        title="Main", visuals="Visuals", aim="Aim", misc="Misc",
-        configs="Configs", settings="Settings",
-        section_esp="ESP", section_chams="Chams", section_fx="Particles",
-        section_screen="Screen FX", section_aim="AIM",
-        section_tracker="Auto-Tracker", section_tracers="Bullet Tracers",
-        section_move="Movement", section_configs="Config Manager",
-        section_appearance="Appearance", section_hud="HUD",
-        p_esp="ESP players", p_hp="HP bar (players)", p_glow="ESP glow",
-        p_glow_intensity="Glow intensity", p_dist="ESP distance",
-        esp_show_name="Name", esp_show_dist="Distance", esp_show_hp="HP bar",
-        esp_max_dist="Max distance", esp_opacity="Box opacity",
-        esp_box_color="Box color", esp_name_color="Name color",
-        esp_hp_color="HP color", esp_glow_color="Glow color",
-        m_esp="ESP monsters", m_hp="HP bar (monsters)",
-        m_dist="Monster distance", l_esp="ESP loot", s_esp="ESP sellers",
-        boxes_esp="ESP boxes", waypoints="Waypoints",
-        fullbright="FullBright", nofog="Remove fog",
-        chams="Enable Chams", chams_players="Chams players",
-        chams_monsters="Chams monsters", chams_range="Chams range",
-        chams_transp="Transparency", chams_outline="Outline",
-        chams_opacity="Chams opacity", chams_pulse="Materialize (pulse)",
-        chams_pulse_speed="Pulse speed",
-        chams_color="Chams color", chams_outline_color="Outline color",
-        chams_monster_color="Chams color (monsters)",
-        chams_monster_outline_color="Outline color (monsters)",
-        fx_enabled="Enable particles", fx_count="Count",
-        fx_size="Size", fx_glow="Glow", fx_speed="Speed",
-        fx_turbulence="Turbulence",
-        vignette="Vignette", vignette_intensity="Vignette intensity",
-        ripple="Touch Ripple", parallax="3D parallax",
-        aim="Enable aim", aim_fov="Aim FOV", aim_smooth="Smoothness",
-        aim_circle="Aim circle",
-        tracker="Auto-Tracker", tracker_speed="Tracking speed",
-        tracker_radius="Lock radius (px)", tracker_line="Target line",
-        tracers="Bullet tracers", tracers_rainbow="Rainbow gradient",
-        tracers_life="Tracer lifetime", tracers_width="Line width",
-        tracers_hitmarker="Hitmarker",
-        speedhack="Speedhack", speed="Speed", noclip="NoClip",
-        fov="Camera FOV",
-        glass_alpha="Background opacity", glass_blur="Blur strength",
-        corner_radius="Corner radius", menu_scale="Menu scale",
-        hud_visible="Show HUD",
-        panic="⛔ Panic Key · unload all",
-        reset="↺ Reset settings",
-        profile="Profile", quick="Quick actions",
-        status="Premium · active",
-        save="Save", export="Export to clipboard",
-        import="Import from clipboard",
-        cfg_placeholder="Config name...",
-        welcome_title="SusPop welcomes you",
-        welcome_sub="Interface loaded successfully",
-        lang_ru="Русский", lang_en="English",
-    },
-}
-local function T(key)
-    local lang = LOC[Config.language] or LOC.RU
-    return lang[key] or LOC.RU[key] or key
-end
-
-local langRefresh = {}
-local function bindText(label, key)
-    langRefresh[#langRefresh+1] = function() label.Text = T(key) end
-end
-local function refreshLang()
-    for _,f in ipairs(langRefresh) do pcall(f) end
-end
 
 local function ser(v)
     if typeof(v) == "Color3" then return {__c=true,r=v.R,g=v.G,b=v.B} end
@@ -245,23 +136,24 @@ local function resetConfig()
         if k ~= "_loaded" then Config[k] = v end
     end
     saveConfig()
-    refreshLang()
 end
 
 loadConfig()
 
 local listeners = {}
 local function onChange(key, fn) listeners[#listeners+1] = {key=key, fn=fn} end
-local function updateConfig(section, key, value)
+local function updateConfig(key, value)
     if Config[key] == nil then return end
     Config[key] = value
     saveConfig()
-    if key == "language" then refreshLang() end
     for _,l in ipairs(listeners) do
         if l.key == key or l.key == "*" then pcall(l.fn, value) end
     end
 end
 
+-- ============================================================
+-- SPLASH (полноэкранный, чёрный)
+-- ============================================================
 local function showWelcome()
     local gui = Instance.new("ScreenGui")
     gui.Name = "sAs_pop_Welcome"
@@ -270,35 +162,33 @@ local function showWelcome()
     gui.IgnoreGuiInset = true
     gui.Parent = GUIPARENT
 
-    local backdrop = Instance.new("Frame", gui)
-    backdrop.Size = UDim2.new(3, 0, 3, 0)
-    backdrop.Position = UDim2.new(-1, 0, -1, 0)
-    backdrop.BackgroundColor3 = Color3.new(0, 0, 0)
-    backdrop.BackgroundTransparency = 0
-    backdrop.BorderSizePixel = 0
-    backdrop.ZIndex = 100
+    local bg = Instance.new("Frame", gui)
+    bg.Size = UDim2.new(3, 0, 3, 0)
+    bg.Position = UDim2.new(-1, 0, -1, 0)
+    bg.BackgroundColor3 = Color3.new(0, 0, 0)
+    bg.BackgroundTransparency = 0
+    bg.BorderSizePixel = 0
+    bg.ZIndex = 100
 
-    local title = Instance.new("TextLabel", backdrop)
+    local title = Instance.new("TextLabel", bg)
     title.AnchorPoint = Vector2.new(0.5, 0.5)
     title.Position = UDim2.new(0.5, 0, 0.5, 0)
-    title.Size = UDim2.new(0, 600, 0, 80)
+    title.Size = UDim2.new(0, 700, 0, 80)
     title.BackgroundTransparency = 1
-    title.Text = T("welcome_title")
+    title.Text = "SusPop приветствует вас"
     title.Font = FB
-    title.TextSize = 32
+    title.TextSize = 34
     title.TextColor3 = Color3.new(1, 1, 1)
-    title.TextStrokeTransparency = 0.4
-    title.TextXAlignment = Enum.TextXAlignment.Center
     title.ZIndex = 101
 
-    local sub = Instance.new("TextLabel", backdrop)
+    local sub = Instance.new("TextLabel", bg)
     sub.AnchorPoint = Vector2.new(0.5, 0.5)
-    sub.Position = UDim2.new(0.5, 0, 0.5, 50)
-    sub.Size = UDim2.new(0, 600, 0, 30)
+    sub.Position = UDim2.new(0.5, 0, 0.5, 54)
+    sub.Size = UDim2.new(0, 700, 0, 30)
     sub.BackgroundTransparency = 1
-    sub.Text = T("welcome_sub")
+    sub.Text = "Загрузка интерфейса..."
     sub.Font = FNM
-    sub.TextSize = 14
+    sub.TextSize = 15
     sub.TextColor3 = Color3.fromRGB(180, 180, 200)
     sub.ZIndex = 101
 
@@ -306,32 +196,22 @@ local function showWelcome()
     local function close()
         if closed then return end
         closed = true
-        TS:Create(title, TweenInfo.new(0.5), {TextTransparency = 1}):Play()
-        TS:Create(sub, TweenInfo.new(0.5), {TextTransparency = 1}):Play()
-        TS:Create(backdrop, TweenInfo.new(0.5), {BackgroundTransparency = 1}):Play()
-        task.delay(0.6, function() gui:Destroy() end)
+        TS:Create(title, TweenInfo.new(0.45), {TextTransparency = 1}):Play()
+        TS:Create(sub, TweenInfo.new(0.45), {TextTransparency = 1}):Play()
+        TS:Create(bg, TweenInfo.new(0.45), {BackgroundTransparency = 1}):Play()
+        task.delay(0.55, function() gui:Destroy() end)
     end
-    backdrop.InputBegan:Connect(function(input)
+    bg.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or
            input.UserInputType == Enum.UserInputType.Touch then close() end
     end)
     task.delay(3.0, close)
 end
 showWelcome()
-local ThemeObjects = {
-    MainFrames = {},
-    Cards = {},
-    Strokes = {},
-    Corners = {},
-    Texts = {},
-    Accents = {},
-}
 
-local function reg(list, inst)
-    table.insert(list, inst)
-    return inst
-end
-
+-- ============================================================
+-- HUD (кликабельный)
+-- ============================================================
 local hudGui = Instance.new("ScreenGui")
 hudGui.Name = "sAs_pop_HUD"
 hudGui.ResetOnSpawn = false
@@ -341,63 +221,88 @@ hudGui.Parent = GUIPARENT
 local hud = Instance.new("TextButton", hudGui)
 hud.Size = UDim2.new(0, 320, 0, 34)
 hud.Position = UDim2.new(0.5, -160, 0, 12)
-hud.BackgroundColor3 = Color3.fromRGB(14,16,22)
+hud.BackgroundColor3 = Color3.fromRGB(14, 16, 22)
 hud.BackgroundTransparency = 0.4
-hud.BorderSizePixel = 0; hud.Text = ""; hud.AutoButtonColor = false
+hud.BorderSizePixel = 0
+hud.Text = ""
+hud.AutoButtonColor = false
 hud.Active = true
 hud.Visible = Config.hud_visible
-Instance.new("UICorner", hud).CornerRadius = UDim.new(0,17)
+Instance.new("UICorner", hud).CornerRadius = UDim.new(0, 17)
 local hst = Instance.new("UIStroke", hud)
-hst.Color = Color3.fromRGB(255,255,255); hst.Transparency = 0.85; hst.Thickness = 1
+hst.Color = Color3.fromRGB(255,255,255)
+hst.Transparency = 0.85
+hst.Thickness = 1
 
 local dot = Instance.new("Frame", hud)
-dot.Size = UDim2.new(0,8,0,8); dot.Position = UDim2.new(0,14,0.5,-4)
-dot.BackgroundColor3 = Config.aim_color; dot.BorderSizePixel = 0
-Instance.new("UICorner", dot).CornerRadius = UDim.new(1,0)
+dot.Size = UDim2.new(0, 8, 0, 8)
+dot.Position = UDim2.new(0, 14, 0.5, -4)
+dot.BackgroundColor3 = Config.aim_color
+dot.BorderSizePixel = 0
+Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
 
 local logoLbl = Instance.new("TextLabel", hud)
-logoLbl.Size = UDim2.new(0,70,1,0); logoLbl.Position = UDim2.new(0,28,0,0)
-logoLbl.BackgroundTransparency = 1; logoLbl.Text = "sAs_pop"
-logoLbl.Font = FB; logoLbl.TextSize = 11; logoLbl.TextColor3 = Config.aim_color
+logoLbl.Size = UDim2.new(0, 70, 1, 0)
+logoLbl.Position = UDim2.new(0, 28, 0, 0)
+logoLbl.BackgroundTransparency = 1
+logoLbl.Text = "sAs_pop"
+logoLbl.Font = FB
+logoLbl.TextSize = 11
+logoLbl.TextColor3 = Config.aim_color
 logoLbl.TextXAlignment = Enum.TextXAlignment.Left
 
 local function mksep(pos)
     local s = Instance.new("TextLabel", hud)
-    s.Size = UDim2.new(0,10,1,0); s.Position = UDim2.new(0,pos,0,0)
-    s.BackgroundTransparency = 1; s.Text = "|"
-    s.TextColor3 = Color3.fromRGB(255,255,255); s.TextTransparency = 0.7
-    s.Font = FNM; s.TextSize = 11
-    return s
+    s.Size = UDim2.new(0, 10, 1, 0)
+    s.Position = UDim2.new(0, pos, 0, 0)
+    s.BackgroundTransparency = 1
+    s.Text = "|"
+    s.TextColor3 = Color3.fromRGB(255,255,255)
+    s.TextTransparency = 0.7
+    s.Font = FNM
+    s.TextSize = 11
 end
 mksep(100); mksep(180); mksep(250)
 
 local fpsLbl = Instance.new("TextLabel", hud)
-fpsLbl.Size = UDim2.new(0,70,1,0); fpsLbl.Position = UDim2.new(0,112,0,0)
-fpsLbl.BackgroundTransparency = 1; fpsLbl.Text = "-- FPS"
-fpsLbl.Font = FNM; fpsLbl.TextSize = 11; fpsLbl.TextColor3 = Color3.fromRGB(154,164,178)
+fpsLbl.Size = UDim2.new(0, 70, 1, 0)
+fpsLbl.Position = UDim2.new(0, 112, 0, 0)
+fpsLbl.BackgroundTransparency = 1
+fpsLbl.Text = "-- FPS"
+fpsLbl.Font = FNM
+fpsLbl.TextSize = 11
+fpsLbl.TextColor3 = Color3.fromRGB(154, 164, 178)
 fpsLbl.TextXAlignment = Enum.TextXAlignment.Left
 
 local pingLbl = Instance.new("TextLabel", hud)
-pingLbl.Size = UDim2.new(0,70,1,0); pingLbl.Position = UDim2.new(0,192,0,0)
-pingLbl.BackgroundTransparency = 1; pingLbl.Text = "-- ms"
-pingLbl.Font = FNM; pingLbl.TextSize = 11; pingLbl.TextColor3 = Color3.fromRGB(154,164,178)
+pingLbl.Size = UDim2.new(0, 70, 1, 0)
+pingLbl.Position = UDim2.new(0, 192, 0, 0)
+pingLbl.BackgroundTransparency = 1
+pingLbl.Text = "-- ms"
+pingLbl.Font = FNM
+pingLbl.TextSize = 11
+pingLbl.TextColor3 = Color3.fromRGB(154, 164, 178)
 pingLbl.TextXAlignment = Enum.TextXAlignment.Left
 
 local timeLbl = Instance.new("TextLabel", hud)
-timeLbl.Size = UDim2.new(0,60,1,0); timeLbl.Position = UDim2.new(0,260,0,0)
-timeLbl.BackgroundTransparency = 1; timeLbl.Text = "--:--:--"
-timeLbl.Font = FNM; timeLbl.TextSize = 11; timeLbl.TextColor3 = Color3.fromRGB(245,247,250)
+timeLbl.Size = UDim2.new(0, 60, 1, 0)
+timeLbl.Position = UDim2.new(0, 260, 0, 0)
+timeLbl.BackgroundTransparency = 1
+timeLbl.Text = "--:--:--"
+timeLbl.Font = FNM
+timeLbl.TextSize = 11
+timeLbl.TextColor3 = Color3.fromRGB(245, 247, 250)
 timeLbl.TextXAlignment = Enum.TextXAlignment.Left
 
 local fpsFrames = 0
-local fpsTimeStart = tick()
+local fpsStart = tick()
 RS.RenderStepped:Connect(function()
     fpsFrames = fpsFrames + 1
-    local dt = tick() - fpsTimeStart
+    local dt = tick() - fpsStart
     if dt >= 0.5 then
-        fpsLbl.Text = tostring(math.floor(fpsFrames/dt + 0.5)) .. " FPS"
+        fpsLbl.Text = tostring(math.floor(fpsFrames / dt + 0.5)) .. " FPS"
         fpsFrames = 0
-        fpsTimeStart = tick()
+        fpsStart = tick()
     end
 end)
 
@@ -416,486 +321,612 @@ task.spawn(function()
         pingLbl.Text = tostring(ms) .. " ms"
     end
 end)
+-- ============================================================
+-- 2D ЧАСТИЦЫ (Object Pool)
+-- ============================================================
+local particleGui = Instance.new("ScreenGui")
+particleGui.Name = "sAs_pop_Particles"
+particleGui.ResetOnSpawn = false
+particleGui.DisplayOrder = 1400
+particleGui.IgnoreGuiInset = true
+particleGui.Parent = GUIPARENT
+
+local particleLayer = Instance.new("Frame", particleGui)
+particleLayer.Size = UDim2.fromScale(1, 1)
+particleLayer.BackgroundTransparency = 1
+particleLayer.ZIndex = 1
+
+local POOL_SIZE = 120
+local pool = {}
+
+for i = 1, POOL_SIZE do
+    local f = Instance.new("Frame", particleLayer)
+    f.Size = UDim2.new(0, 6, 0, 6)
+    f.BackgroundColor3 = Config.fx_color
+    f.BackgroundTransparency = 0.3
+    f.BorderSizePixel = 0
+    f.Visible = false
+    f.ZIndex = 1
+    local c = Instance.new("UICorner", f)
+    c.CornerRadius = UDim.new(1, 0)
+    local g = Instance.new("UIGradient", f)
+    g.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.new(1,1,1)),
+        ColorSequenceKeypoint.new(1, Config.fx_color),
+    })
+    pool[i] = {
+        frame = f, corner = c, gradient = g,
+        x = math.random() * 1000, y = math.random() * 700,
+        vx = 0, vy = 0, phase = math.random() * math.pi * 2,
+        size = 6, active = false,
+    }
+end
+
+local menuVisible = true
+
+local function particleColor()
+    if Config.fx_random then
+        return Color3.fromHSV(math.random(), 0.75, 1)
+    elseif Config.fx_color_sync then
+        return Config.aim_color
+    else
+        return Config.fx_color
+    end
+end
+
+local function spawnParticle(p)
+    local vp = particleLayer.AbsoluteSize
+    local W, H = vp.X, vp.Y
+    if W <= 0 or H <= 0 then return end
+    p.x = math.random() * W
+    if Config.fx_direction == "bottomToTop" then
+        p.y = H + math.random() * 40
+        p.vx = (math.random() - 0.5) * 20
+        p.vy = -(20 + math.random() * 40) * Config.fx_speed
+    elseif Config.fx_direction == "topToBottom" then
+        p.y = -math.random() * 40
+        p.vx = (math.random() - 0.5) * 20
+        p.vy = (20 + math.random() * 40) * Config.fx_speed
+    elseif Config.fx_direction == "leftToRight" then
+        p.x = -math.random() * 40
+        p.y = math.random() * H
+        p.vx = (20 + math.random() * 40) * Config.fx_speed
+        p.vy = (math.random() - 0.5) * 20
+    elseif Config.fx_direction == "centerOut" then
+        p.x = W / 2
+        p.y = H / 2
+        local a = math.random() * math.pi * 2
+        p.vx = math.cos(a) * 40 * Config.fx_speed
+        p.vy = math.sin(a) * 40 * Config.fx_speed
+    else
+        p.y = math.random() * H
+        p.vx = (math.random() - 0.5) * 40 * Config.fx_speed
+        p.vy = (math.random() - 0.5) * 40 * Config.fx_speed
+    end
+    p.phase = math.random() * math.pi * 2
+    p.size = math.clamp(Config.fx_size * (0.6 + math.random()), 2, 18)
+    p.frame.Size = UDim2.new(0, p.size, 0, p.size)
+    local col = particleColor()
+    p.frame.BackgroundColor3 = col
+    p.gradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.new(1,1,1)),
+        ColorSequenceKeypoint.new(1, col),
+    })
+    p.frame.BackgroundTransparency = math.clamp(1 - (Config.fx_glow / 100), 0.15, 0.9)
+    p.active = true
+    p.frame.Visible = true
+end
+
+local function refreshParticleCount()
+    local target = math.clamp(Config.fx_count, 1, POOL_SIZE)
+    for i = 1, POOL_SIZE do
+        local p = pool[i]
+        if i <= target then
+            if not p.active then spawnParticle(p) end
+        else
+            p.active = false
+            p.frame.Visible = false
+        end
+    end
+end
+
+local lastParticleUpdate = 0
+RS.RenderStepped:Connect(function(dt)
+    if not Config.fx_enabled then
+        for i = 1, POOL_SIZE do
+            if pool[i].frame.Visible then pool[i].frame.Visible = false; pool[i].active = false end
+        end
+        return
+    end
+    if Config.fx_show == "menu" and (not menuVisible) then
+        for i = 1, POOL_SIZE do
+            if pool[i].frame.Visible then pool[i].frame.Visible = false; pool[i].active = false end
+        end
+        return
+    end
+    if tick() - lastParticleUpdate < 1/60 then return end
+    lastParticleUpdate = tick()
+
+    local target = math.clamp(Config.fx_count, 1, POOL_SIZE)
+    local W = particleLayer.AbsoluteSize.X
+    local H = particleLayer.AbsoluteSize.Y
+
+    for i = 1, target do
+        local p = pool[i]
+        if not p.active then spawnParticle(p) end
+        local t = tick()
+        local sway = Config.fx_turbulence / 100 * 40
+        if Config.fx_mode == "sparks" or Config.fx_mode == "matrix" then
+            p.x = p.x + p.vx * dt + math.sin(t * 3 + p.phase) * sway * dt
+            p.y = p.y + p.vy * dt
+        elseif Config.fx_mode == "snow" or Config.fx_mode == "sakura" then
+            p.x = p.x + p.vx * dt + math.sin(t * 1.5 + p.phase) * sway * dt
+            p.y = p.y + p.vy * dt
+        elseif Config.fx_mode == "fireflies" then
+            p.x = p.x + math.sin(t * 0.7 + p.phase) * 15 * dt
+            p.y = p.y + math.cos(t * 0.5 + p.phase) * 15 * dt
+            p.frame.BackgroundTransparency = 0.3 + 0.4 * math.abs(math.sin(t * 2 + p.phase))
+        elseif Config.fx_mode == "network" or Config.fx_mode == "stars" then
+            p.x = p.x + p.vx * dt
+            p.y = p.y + p.vy * dt
+        end
+        if p.y < -60 or p.y > H + 60 or p.x < -60 or p.x > W + 60 then
+            spawnParticle(p)
+        end
+        p.frame.Position = UDim2.new(0, p.x, 0, p.y)
+    end
+end)
+
+onChange("fx_enabled", function() refreshParticleCount() end)
+onChange("fx_count", function() refreshParticleCount() end)
+onChange("fx_size", function() refreshParticleCount() end)
+onChange("fx_color", function() refreshParticleCount() end)
+onChange("aim_color", function()
+    if Config.fx_color_sync then refreshParticleCount() end
+end)
+
+-- ============================================================
+-- МЕНЮ
+-- ============================================================
 local menuGui = Instance.new("ScreenGui")
 menuGui.Name = "sAs_pop_Menu"
 menuGui.ResetOnSpawn = false
 menuGui.DisplayOrder = 1500
 menuGui.Parent = GUIPARENT
 
+local ThemeObjects = {MainFrames={}, Cards={}, Strokes={}, Corners={}, Texts={}, Accents={}}
+local function reg(list, inst) table.insert(list, inst); return inst end
+
 local main = Instance.new("Frame", menuGui)
-main.Size = UDim2.new(0, 880, 0, 560)
-main.Position = UDim2.new(0.5, -440, 0.5, -280)
-main.BackgroundColor3 = Color3.fromRGB(14,16,22)
+main.Size = UDim2.new(0, 860, 0, 540)
+main.Position = UDim2.new(0.5, -430, 0.5, -270)
+main.BackgroundColor3 = Color3.fromRGB(14, 16, 22)
 main.BackgroundTransparency = 0.45
 main.BorderSizePixel = 0
 main.ClipsDescendants = true
 reg(ThemeObjects.MainFrames, main)
-local mainCorner = Instance.new("UICorner", main)
-mainCorner.CornerRadius = UDim.new(0,16)
-reg(ThemeObjects.Corners, mainCorner)
-local mainSt = Instance.new("UIStroke", main)
+local mainCorner = reg(ThemeObjects.Corners, Instance.new("UICorner", main))
+mainCorner.CornerRadius = UDim.new(0, 16)
+local mainSt = reg(ThemeObjects.Strokes, Instance.new("UIStroke", main))
 mainSt.Color = Color3.fromRGB(255,255,255); mainSt.Transparency = 0.85; mainSt.Thickness = 1
-reg(ThemeObjects.Strokes, mainSt)
 
-local menuVisible = true
 hud.MouseButton1Click:Connect(function()
     menuVisible = not menuVisible
     main.Visible = menuVisible
     dot.BackgroundColor3 = menuVisible and Config.aim_color or Color3.fromRGB(120,120,130)
 end)
 
+-- Sidebar
 local sidebar = Instance.new("Frame", main)
-sidebar.Size = UDim2.new(0, 190, 1, 0)
-sidebar.BackgroundColor3 = Color3.fromRGB(255,255,255)
-sidebar.BackgroundTransparency = 0.98
+sidebar.Size = UDim2.new(0, 180, 1, 0)
+sidebar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+sidebar.BackgroundTransparency = 0.985
 sidebar.BorderSizePixel = 0
 reg(ThemeObjects.MainFrames, sidebar)
-local sideCorner = Instance.new("UICorner", sidebar)
-sideCorner.CornerRadius = UDim.new(0,16)
-reg(ThemeObjects.Corners, sideCorner)
+reg(ThemeObjects.Corners, Instance.new("UICorner", sidebar)).CornerRadius = UDim.new(0, 16)
 
 local brand = Instance.new("Frame", sidebar)
-brand.Size = UDim2.new(1,-20,0,54); brand.Position = UDim2.new(0,10,0,10)
+brand.Size = UDim2.new(1, -20, 0, 54)
+brand.Position = UDim2.new(0, 10, 0, 10)
 brand.BackgroundTransparency = 1
-local bd = Instance.new("Frame", brand)
-bd.Size = UDim2.new(0,30,0,30); bd.Position = UDim2.new(0,0,0.5,-15)
-bd.BackgroundColor3 = Config.aim_color; bd.BorderSizePixel = 0
-reg(ThemeObjects.Accents, bd)
-Instance.new("UICorner", bd).CornerRadius = UDim.new(0,9)
-local bl = Instance.new("TextLabel", brand)
-bl.Size = UDim2.new(1,-40,1,0); bl.Position = UDim2.new(0,40,0,0)
-bl.BackgroundTransparency = 1; bl.Text = "sAs_pop"
-bl.Font = FB; bl.TextSize = 14; bl.TextColor3 = Color3.fromRGB(245,247,250)
-bl.TextXAlignment = Enum.TextXAlignment.Left
-reg(ThemeObjects.Texts, bl)
+
+local brandDot = Instance.new("Frame", brand)
+brandDot.Size = UDim2.new(0, 30, 0, 30)
+brandDot.Position = UDim2.new(0, 0, 0.5, -15)
+brandDot.BackgroundColor3 = Config.aim_color
+brandDot.BorderSizePixel = 0
+reg(ThemeObjects.Accents, brandDot)
+Instance.new("UICorner", brandDot).CornerRadius = UDim.new(0, 9)
+
+local brandLbl = Instance.new("TextLabel", brand)
+brandLbl.Size = UDim2.new(1, -40, 1, 0)
+brandLbl.Position = UDim2.new(0, 40, 0, 0)
+brandLbl.BackgroundTransparency = 1
+brandLbl.Text = "sAs_pop"
+brandLbl.Font = FB
+brandLbl.TextSize = 14
+brandLbl.TextColor3 = Color3.fromRGB(245, 247, 250)
+brandLbl.TextXAlignment = Enum.TextXAlignment.Left
+reg(ThemeObjects.Texts, brandLbl)
 
 local nav = Instance.new("Frame", sidebar)
-nav.Size = UDim2.new(1,-16,1,-80); nav.Position = UDim2.new(0,8,0,70)
+nav.Size = UDim2.new(1, -16, 1, -80)
+nav.Position = UDim2.new(0, 8, 0, 70)
 nav.BackgroundTransparency = 1
 local navLayout = Instance.new("UIListLayout", nav)
-navLayout.Padding = UDim.new(0,4); navLayout.SortOrder = Enum.SortOrder.LayoutOrder
+navLayout.Padding = UDim.new(0, 4)
+navLayout.SortOrder = Enum.SortOrder.LayoutOrder
 
 local pagesHolder = Instance.new("Frame", main)
-pagesHolder.Size = UDim2.new(1,-190,1,0); pagesHolder.Position = UDim2.new(0,190,0,0)
+pagesHolder.Size = UDim2.new(1, -180, 1, 0)
+pagesHolder.Position = UDim2.new(0, 180, 0, 0)
 pagesHolder.BackgroundTransparency = 1
 
 local pages = {}
 local tabsList = {"main","visuals","aim","misc","configs","settings"}
+local tabsNames = {main="Главная",visuals="Визуал",aim="Аим",misc="Прочее",configs="Конфиги",settings="Настройки"}
 local tabBtns = {}
-local tabLabels = {main="title",visuals="visuals",aim="aim",misc="misc",configs="configs",settings="settings"}
 local currentTab = "visuals"
 
 local function switchTab(id)
     currentTab = id
-    for tid,p in pairs(pages) do p.Visible = (tid == id) end
-    for tid,btn in pairs(tabBtns) do
+    for tid, p in pairs(pages) do p.Visible = (tid == id) end
+    for tid, btn in pairs(tabBtns) do
         local active = (tid == id)
         btn.BackgroundTransparency = active and 0.75 or 1
         btn.TextColor3 = active and Color3.fromRGB(255,255,255) or Color3.fromRGB(154,164,178)
     end
 end
 
-for i,id in ipairs(tabsList) do
+for i, id in ipairs(tabsList) do
     local btn = Instance.new("TextButton", nav)
-    btn.Size = UDim2.new(1,0,0,38)
+    btn.Size = UDim2.new(1, 0, 0, 36)
     btn.BackgroundTransparency = 1
     btn.BackgroundColor3 = Config.aim_color
-    btn.Text = T(tabLabels[id])
-    btn.Font = FNM; btn.TextSize = 12
-    btn.TextColor3 = Color3.fromRGB(154,164,178)
+    btn.Text = tabsNames[id]
+    btn.Font = FNM
+    btn.TextSize = 12
+    btn.TextColor3 = Color3.fromRGB(154, 164, 178)
     btn.TextXAlignment = Enum.TextXAlignment.Left
     btn.AutoButtonColor = false
     btn.LayoutOrder = i
-    Instance.new("UICorner", btn).CornerRadius = UDim.new(0,10)
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
     btn.MouseButton1Click:Connect(function() switchTab(id) end)
     tabBtns[id] = btn
-    bindText(btn, tabLabels[id])
 
     local page = Instance.new("ScrollingFrame", pagesHolder)
-    page.Size = UDim2.new(1,0,1,0)
+    page.Size = UDim2.new(1, 0, 1, 0)
     page.BackgroundTransparency = 1
     page.BorderSizePixel = 0
     page.ScrollBarThickness = 2
-    page.CanvasSize = UDim2.new(0,0,0,0)
+    page.CanvasSize = UDim2.new(0, 0, 0, 0)
     page.AutomaticCanvasSize = Enum.AutomaticSize.Y
     page.Visible = (id == currentTab)
-    local pl = Instance.new("UIListLayout", page)
-    pl.Padding = UDim.new(0,8); pl.SortOrder = Enum.SortOrder.LayoutOrder
+    local grid = Instance.new("UIGridLayout", page)
+    grid.CellSize = UDim2.new(0.49, 0, 0, 0)
+    grid.CellPadding = UDim2.new(0.02, 0, 0, 10)
+    grid.SortOrder = Enum.SortOrder.LayoutOrder
+    grid.HorizontalAlignment = Enum.HorizontalAlignment.Left
+    grid.VerticalAlignment = Enum.VerticalAlignment.Top
+    page.Padding = Instance.new("UIPadding")
+    page.Padding.PaddingLeft = UDim.new(0, 10)
+    page.Padding.PaddingRight = UDim.new(0, 10)
+    page.Padding.PaddingTop = UDim.new(0, 10)
+    page.Padding.PaddingBottom = UDim.new(0, 20)
     pages[id] = page
 end
-local function Section(parent, key)
-    local f = Instance.new("Frame", parent)
-    f.Size = UDim2.new(1,0,0,24); f.BackgroundTransparency = 1
-    local l = Instance.new("TextLabel", f)
-    l.Size = UDim2.new(1,0,1,0); l.BackgroundTransparency = 1
-    l.Text = string.upper(T(key))
-    l.Font = FB; l.TextSize = 10
-    l.TextColor3 = Color3.fromRGB(154,164,178)
-    l.TextXAlignment = Enum.TextXAlignment.Left
-    bindText(l, key)
-    return f
-end
-
-local function makeToggle(parent, key, labelKey)
-    local card = Instance.new("Frame", parent)
-    card.Size = UDim2.new(1,0,0,38)
-    card.BackgroundColor3 = Color3.fromRGB(255,255,255)
-    card.BackgroundTransparency = 0.96
+local function makeGroup(page, title)
+    local card = Instance.new("Frame", page)
+    card.Size = UDim2.new(1, 0, 0, 0)
+    card.AutomaticSize = Enum.AutomaticSize.Y
+    card.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    card.BackgroundTransparency = 0.955
     card.BorderSizePixel = 0
     reg(ThemeObjects.Cards, card)
-    local c = Instance.new("UICorner", card)
-    c.CornerRadius = UDim.new(0,8)
-    reg(ThemeObjects.Corners, c)
+    reg(ThemeObjects.Corners, Instance.new("UICorner", card)).CornerRadius = UDim.new(0, 10)
+    local st = reg(ThemeObjects.Strokes, Instance.new("UIStroke", card))
+    st.Color = Color3.fromRGB(255, 255, 255)
+    st.Transparency = 0.92
+    st.Thickness = 1
 
+    local titleLbl = Instance.new("TextLabel", card)
+    titleLbl.Size = UDim2.new(1, -20, 0, 22)
+    titleLbl.Position = UDim2.new(0, 10, 0, 4)
+    titleLbl.BackgroundTransparency = 1
+    titleLbl.Text = string.upper(title)
+    titleLbl.Font = FB
+    titleLbl.TextSize = 10
+    titleLbl.TextColor3 = Color3.fromRGB(154, 164, 178)
+    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+    local body = Instance.new("Frame", card)
+    body.Size = UDim2.new(1, -16, 0, 0)
+    body.Position = UDim2.new(0, 8, 0, 28)
+    body.AutomaticSize = Enum.AutomaticSize.Y
+    body.BackgroundTransparency = 1
+    local ll = Instance.new("UIListLayout", body)
+    ll.Padding = UDim.new(0, 4)
+    ll.SortOrder = Enum.SortOrder.LayoutOrder
+    return card, body
+end
+
+local function makeToggle(parent, key, label)
+    local card = Instance.new("Frame", parent)
+    card.Size = UDim2.new(1, 0, 0, 30)
+    card.BackgroundTransparency = 1
+    card.LayoutOrder = #parent:GetChildren()
     local lbl = Instance.new("TextLabel", card)
-    lbl.Size = UDim2.new(1,-60,1,0); lbl.Position = UDim2.new(0,12,0,0)
-    lbl.BackgroundTransparency = 1; lbl.Text = T(labelKey)
-    lbl.Font = FNM; lbl.TextSize = 12
-    lbl.TextColor3 = Color3.fromRGB(245,247,250)
+    lbl.Size = UDim2.new(1, -44, 1, 0)
+    lbl.Position = UDim2.new(0, 4, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = label
+    lbl.Font = FNM
+    lbl.TextSize = 12
+    lbl.TextColor3 = Color3.fromRGB(245, 247, 250)
     lbl.TextXAlignment = Enum.TextXAlignment.Left
-    bindText(lbl, labelKey)
 
     local sw = Instance.new("Frame", card)
-    sw.Size = UDim2.new(0,34,0,18); sw.Position = UDim2.new(1,-46,0.5,-9)
-    sw.BackgroundColor3 = Config[key] and Config.aim_color or Color3.fromRGB(110,110,125)
+    sw.Size = UDim2.new(0, 32, 0, 16)
+    sw.Position = UDim2.new(1, -34, 0.5, -8)
+    sw.BackgroundColor3 = Config[key] and Config.aim_color or Color3.fromRGB(90, 90, 105)
     sw.BorderSizePixel = 0
-    Instance.new("UICorner", sw).CornerRadius = UDim.new(1,0)
+    Instance.new("UICorner", sw).CornerRadius = UDim.new(1, 0)
 
     local knob = Instance.new("Frame", sw)
-    knob.Size = UDim2.new(0,14,0,14)
-    knob.Position = Config[key] and UDim2.new(1,-16,0.5,-7) or UDim2.new(0,2,0.5,-7)
-    knob.BackgroundColor3 = Color3.new(1,1,1); knob.BorderSizePixel = 0
-    Instance.new("UICorner", knob).CornerRadius = UDim.new(1,0)
+    knob.Size = UDim2.new(0, 12, 0, 12)
+    knob.Position = Config[key] and UDim2.new(1, -14, 0.5, -6) or UDim2.new(0, 2, 0.5, -6)
+    knob.BackgroundColor3 = Color3.new(1, 1, 1)
+    knob.BorderSizePixel = 0
+    Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
 
     local btn = Instance.new("TextButton", card)
-    btn.Size = UDim2.new(1,0,1,0); btn.BackgroundTransparency = 1; btn.Text = ""
+    btn.Size = UDim2.new(1, 0, 1, 0)
+    btn.BackgroundTransparency = 1
+    btn.Text = ""
     btn.MouseButton1Click:Connect(function()
         local nv = not Config[key]
-        updateConfig("toggle", key, nv)
-        TS:Create(sw, TweenInfo.new(0.2), {
-            BackgroundColor3 = nv and Config.aim_color or Color3.fromRGB(110,110,125)
-        }):Play()
-        TS:Create(knob, TweenInfo.new(0.2), {
-            Position = nv and UDim2.new(1,-16,0.5,-7) or UDim2.new(0,2,0.5,-7)
-        }):Play()
+        updateConfig(key, nv)
+        TS:Create(sw, TweenInfo.new(0.18), {BackgroundColor3 = nv and Config.aim_color or Color3.fromRGB(90,90,105)}):Play()
+        TS:Create(knob, TweenInfo.new(0.18), {Position = nv and UDim2.new(1,-14,0.5,-6) or UDim2.new(0,2,0.5,-6)}):Play()
     end)
     return card
 end
 
-local function makeSlider(parent, key, labelKey, min, max, step, cb)
+local function makeSlider(parent, key, label, min, max, step)
     local card = Instance.new("Frame", parent)
-    card.Size = UDim2.new(1,0,0,54)
-    card.BackgroundColor3 = Color3.fromRGB(255,255,255)
-    card.BackgroundTransparency = 0.96
-    card.BorderSizePixel = 0
-    reg(ThemeObjects.Cards, card)
-    Instance.new("UICorner", card).CornerRadius = UDim.new(0,8)
-
+    card.Size = UDim2.new(1, 0, 0, 42)
+    card.BackgroundTransparency = 1
+    card.LayoutOrder = #parent:GetChildren()
     local lbl = Instance.new("TextLabel", card)
-    lbl.Size = UDim2.new(1,-70,0,20); lbl.Position = UDim2.new(0,12,0,4)
-    lbl.BackgroundTransparency = 1; lbl.Text = T(labelKey)
-    lbl.Font = FNM; lbl.TextSize = 11
-    lbl.TextColor3 = Color3.fromRGB(245,247,250)
+    lbl.Size = UDim2.new(1, -46, 0, 18)
+    lbl.Position = UDim2.new(0, 4, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = label
+    lbl.Font = FNM
+    lbl.TextSize = 11
+    lbl.TextColor3 = Color3.fromRGB(245, 247, 250)
     lbl.TextXAlignment = Enum.TextXAlignment.Left
-    bindText(lbl, labelKey)
 
     local valLbl = Instance.new("TextLabel", card)
-    valLbl.Size = UDim2.new(0,50,0,20); valLbl.Position = UDim2.new(1,-62,0,4)
+    valLbl.Size = UDim2.new(0, 42, 0, 18)
+    valLbl.Position = UDim2.new(1, -46, 0, 0)
     valLbl.BackgroundTransparency = 1
     valLbl.Text = tostring(Config[key])
-    valLbl.Font = FB; valLbl.TextSize = 11
+    valLbl.Font = FB
+    valLbl.TextSize = 11
     valLbl.TextColor3 = Config.aim_color
     valLbl.TextXAlignment = Enum.TextXAlignment.Right
 
     local bar = Instance.new("Frame", card)
-    bar.Size = UDim2.new(1,-24,0,4); bar.Position = UDim2.new(0,12,1,-12)
-    bar.BackgroundColor3 = Color3.fromRGB(80,80,100)
-    bar.BackgroundTransparency = 0.5
+    bar.Size = UDim2.new(1, -8, 0, 4)
+    bar.Position = UDim2.new(0, 4, 0, 28)
+    bar.BackgroundColor3 = Color3.fromRGB(60, 60, 75)
     bar.BorderSizePixel = 0
-    Instance.new("UICorner", bar).CornerRadius = UDim.new(1,0)
+    Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
 
     local fill = Instance.new("Frame", bar)
-    fill.Size = UDim2.new((Config[key]-min)/(max-min),0,1,0)
+    fill.Size = UDim2.new((Config[key]-min)/(max-min), 0, 1, 0)
     fill.BackgroundColor3 = Config.aim_color
     fill.BorderSizePixel = 0
-    Instance.new("UICorner", fill).CornerRadius = UDim.new(1,0)
+    Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
 
     local dragging = false
     local function setFromX(x)
         local alpha = math.clamp((x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
-        local v = math.floor(min + alpha*(max-min) + 0.5)
+        local v = min + alpha * (max - min)
+        if step then v = math.floor(v / step + 0.5) * step else v = math.floor(v + 0.5) end
         v = math.clamp(v, min, max)
-        if step then v = math.floor(v/step + 0.5)*step end
-        fill.Size = UDim2.new((v-min)/(max-min),0,1,0)
+        fill.Size = UDim2.new((v-min)/(max-min), 0, 1, 0)
         valLbl.Text = tostring(v)
-        updateConfig("slider", key, v)
-        if cb then cb(v) end
+        updateConfig(key, v)
     end
-
     bar.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or
-           input.UserInputType == Enum.UserInputType.Touch then
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragging = true
             setFromX(input.Position.X)
         end
     end)
     UIS.InputChanged:Connect(function(input)
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or
-                         input.UserInputType == Enum.UserInputType.Touch) then
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
             setFromX(input.Position.X)
         end
     end)
     UIS.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or
-           input.UserInputType == Enum.UserInputType.Touch then
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragging = false
         end
     end)
     return card
 end
 
-local function makeColor(parent, key, labelKey)
+local function makeColorPicker(parent, key, label, colors)
     local card = Instance.new("Frame", parent)
-    card.Size = UDim2.new(1,0,0,34)
-    card.BackgroundColor3 = Color3.fromRGB(255,255,255)
-    card.BackgroundTransparency = 0.96
-    card.BorderSizePixel = 0
-    reg(ThemeObjects.Cards, card)
-    Instance.new("UICorner", card).CornerRadius = UDim.new(0,8)
+    card.Size = UDim2.new(1, 0, 0, 42)
+    card.BackgroundTransparency = 1
+    card.LayoutOrder = #parent:GetChildren()
     local lbl = Instance.new("TextLabel", card)
-    lbl.Size = UDim2.new(1,-60,1,0); lbl.Position = UDim2.new(0,12,0,0)
+    lbl.Size = UDim2.new(1, 0, 0, 16)
+    lbl.Position = UDim2.new(0, 4, 0, 0)
     lbl.BackgroundTransparency = 1
-    lbl.Text = T(labelKey)
-    lbl.Font = FNM; lbl.TextSize = 12
-    lbl.TextColor3 = Color3.fromRGB(245,247,250)
+    lbl.Text = label
+    lbl.Font = FNM
+    lbl.TextSize = 11
+    lbl.TextColor3 = Color3.fromRGB(245, 247, 250)
     lbl.TextXAlignment = Enum.TextXAlignment.Left
-    bindText(lbl, labelKey)
 
-    local swatch = Instance.new("Frame", card)
-    swatch.Size = UDim2.new(0,22,0,22)
-    swatch.Position = UDim2.new(1,-34,0.5,-11)
-    swatch.BackgroundColor3 = Config[key]
-    swatch.BorderSizePixel = 0
-    Instance.new("UICorner", swatch).CornerRadius = UDim.new(0,6)
-    local st = Instance.new("UIStroke", swatch)
-    st.Color = Color3.fromRGB(255,255,255); st.Transparency = 0.5; st.Thickness = 1
+    local row = Instance.new("Frame", card)
+    row.Size = UDim2.new(1, -8, 0, 20)
+    row.Position = UDim2.new(0, 4, 0, 18)
+    row.BackgroundTransparency = 1
+    local ll = Instance.new("UIListLayout", row)
+    ll.FillDirection = Enum.FillDirection.Horizontal
+    ll.Padding = UDim.new(0, 6)
+    ll.SortOrder = Enum.SortOrder.LayoutOrder
 
-    local btn = Instance.new("TextButton", card)
-    btn.Size = UDim2.new(1,0,1,0); btn.BackgroundTransparency = 1; btn.Text = ""
-    btn.MouseButton1Click:Connect(function()
-        local colors = {
-            Color3.fromRGB(124,92,255), Color3.fromRGB(34,211,238),
-            Color3.fromRGB(34,197,94), Color3.fromRGB(236,72,153),
-            Color3.fromRGB(249,115,22), Color3.fromRGB(239,68,68),
-            Color3.fromRGB(59,130,246), Color3.fromRGB(20,184,166),
-            Color3.fromRGB(255,255,255), Color3.fromRGB(0,0,0),
-        }
-        local cur = Config[key]
-        local nextIdx = 1
-        for i,c in ipairs(colors) do
-            if c == cur then nextIdx = i+1; break end
+    local buttons = {}
+    colors = colors or {
+        Color3.fromRGB(124,92,255), Color3.fromRGB(34,211,238),
+        Color3.fromRGB(34,197,94), Color3.fromRGB(236,72,153),
+        Color3.fromRGB(249,115,22), Color3.fromRGB(239,68,68),
+        Color3.fromRGB(59,130,246), Color3.fromRGB(255,255,255),
+    }
+
+    local function refreshSelection()
+        for _, b in ipairs(buttons) do
+            b.stroke.Transparency = (Config[key] == b.color) and 0 or 1
         end
-        if nextIdx > #colors then nextIdx = 1 end
-        local newColor = colors[nextIdx]
-        updateConfig("color", key, newColor)
-        swatch.BackgroundColor3 = newColor
-    end)
+    end
+
+    for _, c in ipairs(colors) do
+        local b = Instance.new("TextButton", row)
+        b.Size = UDim2.new(0, 18, 0, 18)
+        b.BackgroundColor3 = c
+        b.BorderSizePixel = 0
+        b.Text = ""
+        b.AutoButtonColor = false
+        local corner = Instance.new("UICorner", b)
+        corner.CornerRadius = UDim.new(1, 0)
+        local stroke = Instance.new("UIStroke", b)
+        stroke.Color = Color3.new(1,1,1)
+        stroke.Thickness = 2
+        stroke.Transparency = 1
+        local entry = {btn = b, color = c, stroke = stroke}
+        table.insert(buttons, entry)
+        b.MouseButton1Click:Connect(function()
+            updateConfig(key, c)
+            refreshSelection()
+        end)
+    end
+    refreshSelection()
     return card
 end
-local function ApplyMenuStyle(styleName)
-    local stylePresets = {
-        glass   = { alpha = 0.45, corner = 16, strokeTransp = 0.85 },
-        dark    = { alpha = 0.15, corner = 12, strokeTransp = 0.65 },
-        light   = { alpha = 0.25, corner = 18, strokeTransp = 0.9 },
-        midnight= { alpha = 0.55, corner = 20, strokeTransp = 0.75 },
-    }
-    local p = stylePresets[styleName] or stylePresets.glass
-    for _,f in ipairs(ThemeObjects.MainFrames) do
-        TS:Create(f, TweenInfo.new(0.3), {BackgroundTransparency = p.alpha}):Play()
-    end
-    for _,c in ipairs(ThemeObjects.Cards) do
-        TS:Create(c, TweenInfo.new(0.3), {BackgroundTransparency = p.alpha + 0.1}):Play()
-    end
-    for _,s in ipairs(ThemeObjects.Strokes) do
-        TS:Create(s, TweenInfo.new(0.3), {Transparency = p.strokeTransp}):Play()
-    end
-    for _,c in ipairs(ThemeObjects.Corners) do
-        TS:Create(c, TweenInfo.new(0.3), {CornerRadius = UDim.new(0, p.corner)}):Play()
-    end
-end
 
-Section(pages.main, "profile")
-local profileCard = Instance.new("Frame", pages.main)
-profileCard.Size = UDim2.new(1,0,0,60)
-profileCard.BackgroundColor3 = Color3.fromRGB(255,255,255)
-profileCard.BackgroundTransparency = 0.96
-profileCard.BorderSizePixel = 0
-reg(ThemeObjects.Cards, profileCard)
-Instance.new("UICorner", profileCard).CornerRadius = UDim.new(0,8)
-local avatar = Instance.new("Frame", profileCard)
-avatar.Size = UDim2.new(0,44,0,44); avatar.Position = UDim2.new(0,8,0.5,-22)
-avatar.BackgroundColor3 = Config.aim_color; avatar.BorderSizePixel = 0
-reg(ThemeObjects.Accents, avatar)
-Instance.new("UICorner", avatar).CornerRadius = UDim.new(1,0)
-local avatarLbl = Instance.new("TextLabel", avatar)
-avatarLbl.Size = UDim2.new(1,0,1,0); avatarLbl.BackgroundTransparency = 1
-avatarLbl.Text = "S"; avatarLbl.Font = FB; avatarLbl.TextSize = 18
-avatarLbl.TextColor3 = Color3.new(1,1,1)
-local nameLbl = Instance.new("TextLabel", profileCard)
-nameLbl.Size = UDim2.new(1,-70,0,20); nameLbl.Position = UDim2.new(0,60,0,10)
-nameLbl.BackgroundTransparency = 1; nameLbl.Text = "sastpopt"
-nameLbl.Font = FB; nameLbl.TextSize = 13
-nameLbl.TextColor3 = Color3.fromRGB(245,247,250)
-nameLbl.TextXAlignment = Enum.TextXAlignment.Left
-reg(ThemeObjects.Texts, nameLbl)
-local statusLbl = Instance.new("TextLabel", profileCard)
-statusLbl.Size = UDim2.new(1,-70,0,16); statusLbl.Position = UDim2.new(0,60,0,32)
-statusLbl.BackgroundTransparency = 1; statusLbl.Text = T("status")
-statusLbl.Font = FNM; statusLbl.TextSize = 10
-statusLbl.TextColor3 = Color3.fromRGB(154,164,178)
-statusLbl.TextXAlignment = Enum.TextXAlignment.Left
-bindText(statusLbl, "status")
+-- Вкладка Визуал
+local pageVisuals = pages.visuals
+local gESP, bodyESP = makeGroup(pageVisuals, "ESP")
+makeToggle(bodyESP, "p_esp", "ESP игроки")
+makeToggle(bodyESP, "esp_show_name", "Имя")
+makeToggle(bodyESP, "esp_show_dist", "Дистанция")
+makeToggle(bodyESP, "esp_show_hp", "HP-полоса")
+makeSlider(bodyESP, "esp_max_dist", "Макс. дистанция", 50, 1000)
+makeSlider(bodyESP, "esp_opacity", "Прозрачность", 0.1, 1, 0.05)
+makeSlider(bodyESP, "esp_glow_int", "Сила свечения", 0, 100)
+makeToggle(bodyESP, "esp_glow", "Свечение")
+makeColorPicker(bodyESP, "esp_name_color", "Цвет имени")
+makeColorPicker(bodyESP, "esp_hp_color", "Цвет HP")
+makeColorPicker(bodyESP, "esp_glow_color", "Цвет свечения")
 
-Section(pages.main, "quick")
-local panicBtn = Instance.new("TextButton", pages.main)
-panicBtn.Size = UDim2.new(1,0,0,36)
-panicBtn.BackgroundColor3 = Color3.fromRGB(255,255,255)
-panicBtn.BackgroundTransparency = 0.96
-panicBtn.BorderSizePixel = 0
-panicBtn.Text = T("panic")
-panicBtn.Font = FNM; panicBtn.TextSize = 12
-panicBtn.TextColor3 = Color3.fromRGB(245,247,250)
-panicBtn.AutoButtonColor = false
-reg(ThemeObjects.Cards, panicBtn)
-Instance.new("UICorner", panicBtn).CornerRadius = UDim.new(0,8)
-bindText(panicBtn, "panic")
-panicBtn.MouseButton1Click:Connect(function()
-    for k,v in pairs(Config) do
-        if type(v) == "boolean" and k ~= "_loaded" then Config[k] = false end
-    end
-    saveConfig()
-end)
+local gChams, bodyChams = makeGroup(pageVisuals, "CHAMS")
+makeToggle(bodyChams, "chams", "Включить Chams")
+makeToggle(bodyChams, "chams_players", "Chams игроки")
+makeToggle(bodyChams, "chams_monsters", "Chams монстры")
+makeSlider(bodyChams, "chams_range", "Дальность", 50, 1000)
+makeSlider(bodyChams, "chams_opacity", "Прозрачность", 0, 1, 0.05)
+makeToggle(bodyChams, "chams_outline", "Обводка")
+makeToggle(bodyChams, "chams_pulse", "Пульсация")
+makeSlider(bodyChams, "chams_pulse_speed", "Скорость пульсации", 0.2, 5, 0.1)
+makeColorPicker(bodyChams, "chams_color", "Цвет игроков")
+makeColorPicker(bodyChams, "chams_monster_color", "Цвет монстров")
 
-local resetBtn = Instance.new("TextButton", pages.main)
-resetBtn.Size = UDim2.new(1,0,0,36)
-resetBtn.BackgroundColor3 = Color3.fromRGB(255,255,255)
-resetBtn.BackgroundTransparency = 0.96
-resetBtn.BorderSizePixel = 0
-resetBtn.Text = T("reset")
-resetBtn.Font = FNM; resetBtn.TextSize = 12
-resetBtn.TextColor3 = Color3.fromRGB(245,247,250)
-resetBtn.AutoButtonColor = false
-reg(ThemeObjects.Cards, resetBtn)
-Instance.new("UICorner", resetBtn).CornerRadius = UDim.new(0,8)
-bindText(resetBtn, "reset")
-resetBtn.MouseButton1Click:Connect(function()
-    resetConfig()
-end)
+local gFX, bodyFX = makeGroup(pageVisuals, "ЧАСТИЦЫ")
+makeToggle(bodyFX, "fx_enabled", "Включить частицы")
+makeSlider(bodyFX, "fx_count", "Количество", 10, 120)
+makeSlider(bodyFX, "fx_size", "Размер", 1, 15)
+makeSlider(bodyFX, "fx_glow", "Свечение", 0, 100)
+makeSlider(bodyFX, "fx_speed", "Скорость", 0.2, 3, 0.1)
+makeSlider(bodyFX, "fx_turbulence", "Турбулентность", 0, 100)
+makeColorPicker(bodyFX, "fx_color", "Цвет частиц")
 
-Section(pages.visuals, "section_esp")
-makeToggle(pages.visuals, "p_esp", "p_esp")
-makeToggle(pages.visuals, "esp_show_name", "esp_show_name")
-makeToggle(pages.visuals, "esp_show_dist", "esp_show_dist")
-makeToggle(pages.visuals, "esp_show_hp", "esp_show_hp")
-makeSlider(pages.visuals, "esp_max_dist", "esp_max_dist", 50, 1000)
-makeSlider(pages.visuals, "esp_opacity", "esp_opacity", 0.1, 1, 0.05)
-makeSlider(pages.visuals, "esp_glow_int", "p_glow_intensity", 0, 100)
-makeToggle(pages.visuals, "esp_glow", "p_glow")
-makeColor(pages.visuals, "esp_box_color", "esp_box_color")
-makeColor(pages.visuals, "esp_name_color", "esp_name_color")
-makeColor(pages.visuals, "esp_hp_color", "esp_hp_color")
-makeColor(pages.visuals, "esp_glow_color", "esp_glow_color")
-makeToggle(pages.visuals, "m_esp", "m_esp")
-makeSlider(pages.visuals, "m_dist", "m_dist", 50, 1000)
-makeToggle(pages.visuals, "l_esp", "l_esp")
-makeToggle(pages.visuals, "s_esp", "s_esp")
-makeToggle(pages.visuals, "boxes_esp", "boxes_esp")
-makeToggle(pages.visuals, "waypoints", "waypoints")
-makeToggle(pages.visuals, "fullbright", "fullbright")
-makeToggle(pages.visuals, "nofog", "nofog")
+local gScreen, bodyScreen = makeGroup(pageVisuals, "ЭКРАН")
+makeToggle(bodyScreen, "vignette", "Виньетка")
+makeSlider(bodyScreen, "vignette_intensity", "Интенсивность", 0, 100)
+makeToggle(bodyScreen, "ripple", "Touch Ripple")
+makeToggle(bodyScreen, "parallax", "3D-параллакс")
+makeToggle(bodyScreen, "fullbright", "FullBright")
+makeToggle(bodyScreen, "nofog", "Убрать туман")
 
-Section(pages.visuals, "section_chams")
-makeToggle(pages.visuals, "chams", "chams")
-makeToggle(pages.visuals, "chams_players", "chams_players")
-makeToggle(pages.visuals, "chams_monsters", "chams_monsters")
-makeSlider(pages.visuals, "chams_range", "chams_range", 50, 1000)
-makeSlider(pages.visuals, "chams_opacity", "chams_opacity", 0, 1, 0.05)
-makeToggle(pages.visuals, "chams_outline", "chams_outline")
-makeToggle(pages.visuals, "chams_pulse", "chams_pulse")
-makeSlider(pages.visuals, "chams_pulse_speed", "chams_pulse_speed", 0.2, 5, 0.1)
-makeColor(pages.visuals, "chams_color", "chams_color")
-makeColor(pages.visuals, "chams_outline_color", "chams_outline_color")
-makeColor(pages.visuals, "chams_monster_color", "chams_monster_color")
-makeColor(pages.visuals, "chams_monster_outline_color", "chams_monster_outline_color")
+-- Вкладка Аим
+local pageAim = pages.aim
+local gAim, bodyAim = makeGroup(pageAim, "AIM")
+makeToggle(bodyAim, "aim", "Включить аим")
+makeSlider(bodyAim, "aim_fov", "FOV аима", 10, 600)
+makeSlider(bodyAim, "aim_smooth", "Плавность", 1, 20)
+makeToggle(bodyAim, "aim_circle", "Круг аима")
+makeColorPicker(bodyAim, "aim_color", "Цвет")
 
-Section(pages.visuals, "section_fx")
-makeToggle(pages.visuals, "fx_enabled", "fx_enabled")
-makeSlider(pages.visuals, "fx_count", "fx_count", 10, 150)
-makeSlider(pages.visuals, "fx_size", "fx_size", 1, 15)
-makeSlider(pages.visuals, "fx_glow", "fx_glow", 0, 100)
-makeSlider(pages.visuals, "fx_speed", "fx_speed", 0.2, 3.0, 0.1)
-makeSlider(pages.visuals, "fx_turbulence", "fx_turbulence", 0, 100)
+local gTracker, bodyTracker = makeGroup(pageAim, "AUTO-TRACKER")
+makeToggle(bodyTracker, "tracker", "Авто-трекер")
+makeSlider(bodyTracker, "tracker_speed", "Скорость", 1, 100)
+makeSlider(bodyTracker, "tracker_radius", "Зона захвата", 10, 200)
+makeToggle(bodyTracker, "tracker_line", "Линия до цели")
+makeColorPicker(bodyTracker, "tracker_line_color", "Цвет линии")
 
-Section(pages.visuals, "section_screen")
-makeToggle(pages.visuals, "vignette", "vignette")
-makeSlider(pages.visuals, "vignette_intensity", "vignette_intensity", 0, 100)
-makeToggle(pages.visuals, "ripple", "ripple")
-makeToggle(pages.visuals, "parallax", "parallax")
-Section(pages.aim, "section_aim")
-makeToggle(pages.aim, "aim", "aim")
-makeSlider(pages.aim, "aim_fov", "aim_fov", 10, 600)
-makeSlider(pages.aim, "aim_smooth", "aim_smooth", 1, 20)
-makeToggle(pages.aim, "aim_circle", "aim_circle")
-makeColor(pages.aim, "aim_color", "aim_color")
+local gTracers, bodyTracers = makeGroup(pageAim, "BULLET TRACERS")
+makeToggle(bodyTracers, "tracers", "Трейсеры")
+makeToggle(bodyTracers, "tracers_rainbow", "Радужный")
+makeSlider(bodyTracers, "tracers_life", "Время жизни", 0.5, 5, 0.1)
+makeSlider(bodyTracers, "tracers_width", "Толщина", 1, 6)
+makeToggle(bodyTracers, "tracers_hitmarker", "Hitmarker")
+makeColorPicker(bodyTracers, "tracers_color", "Цвет трейсера")
 
-Section(pages.aim, "section_tracker")
-makeToggle(pages.aim, "tracker", "tracker")
-makeSlider(pages.aim, "tracker_speed", "tracker_speed", 1, 100)
-makeSlider(pages.aim, "tracker_radius", "tracker_radius", 10, 200)
-makeToggle(pages.aim, "tracker_line", "tracker_line")
-makeColor(pages.aim, "tracker_line_color", "tracker_line_color")
+-- Вкладка Прочее
+local pageMisc = pages.misc
+local gMove, bodyMove = makeGroup(pageMisc, "ДВИЖЕНИЕ")
+makeToggle(bodyMove, "speedhack", "Спидхак")
+makeSlider(bodyMove, "speed", "Скорость", 16, 300)
+makeToggle(bodyMove, "noclip", "NoClip")
+makeSlider(bodyMove, "fov", "FOV камеры", 60, 140)
 
-Section(pages.aim, "section_tracers")
-makeToggle(pages.aim, "tracers", "tracers")
-makeToggle(pages.aim, "tracers_rainbow", "tracers_rainbow")
-makeSlider(pages.aim, "tracers_life", "tracers_life", 0.5, 5.0, 0.1)
-makeSlider(pages.aim, "tracers_width", "tracers_width", 1, 6)
-makeToggle(pages.aim, "tracers_hitmarker", "tracers_hitmarker")
-makeColor(pages.aim, "tracers_color", "tracers_color")
-
-Section(pages.misc, "section_move")
-makeToggle(pages.misc, "speedhack", "speedhack")
-makeSlider(pages.misc, "speed", "speed", 16, 300)
-makeToggle(pages.misc, "noclip", "noclip")
-makeSlider(pages.misc, "fov", "fov", 60, 140)
-
-Section(pages.configs, "section_configs")
-local cfgTop = Instance.new("Frame", pages.configs)
-cfgTop.Size = UDim2.new(1,0,0,34)
-cfgTop.BackgroundTransparency = 1
-local cfgInput = Instance.new("TextBox", cfgTop)
-cfgInput.Size = UDim2.new(1,-90,1,0)
+-- Вкладка Конфиги
+local pageCfg = pages.configs
+local gCfg, bodyCfg = makeGroup(pageCfg, "КОНФИГИ")
+local cfgInput = Instance.new("TextBox", bodyCfg)
+cfgInput.Size = UDim2.new(1, 0, 0, 28)
 cfgInput.BackgroundColor3 = Color3.fromRGB(255,255,255)
-cfgInput.BackgroundTransparency = 0.96
+cfgInput.BackgroundTransparency = 0.94
 cfgInput.BorderSizePixel = 0
-cfgInput.PlaceholderText = T("cfg_placeholder")
+cfgInput.PlaceholderText = "Название конфига..."
 cfgInput.Font = FNM; cfgInput.TextSize = 11
 cfgInput.TextColor3 = Color3.fromRGB(245,247,250)
 cfgInput.PlaceholderColor3 = Color3.fromRGB(154,164,178)
-Instance.new("UICorner", cfgInput).CornerRadius = UDim.new(0,8)
-bindText(cfgInput, "cfg_placeholder")
+Instance.new("UICorner", cfgInput).CornerRadius = UDim.new(0, 8)
 
-local cfgSave = Instance.new("TextButton", cfgTop)
-cfgSave.Size = UDim2.new(0,80,1,0); cfgSave.Position = UDim2.new(1,-80,0,0)
-cfgSave.BackgroundColor3 = Config.aim_color
-cfgSave.BorderSizePixel = 0
-cfgSave.Text = T("save")
-cfgSave.Font = FB; cfgSave.TextSize = 11
-cfgSave.TextColor3 = Color3.new(1,1,1)
-cfgSave.AutoButtonColor = false
-Instance.new("UICorner", cfgSave).CornerRadius = UDim.new(0,8)
-bindText(cfgSave, "save")
-cfgSave.MouseButton1Click:Connect(function()
+local function makeBtn(parent, text, callback)
+    local b = Instance.new("TextButton", parent)
+    b.Size = UDim2.new(1, 0, 0, 28)
+    b.BackgroundColor3 = Color3.fromRGB(255,255,255)
+    b.BackgroundTransparency = 0.94
+    b.BorderSizePixel = 0
+    b.Text = text
+    b.Font = FNM; b.TextSize = 11
+    b.TextColor3 = Color3.fromRGB(245,247,250)
+    b.AutoButtonColor = false
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+    b.MouseButton1Click:Connect(callback)
+    return b
+end
+
+makeBtn(bodyCfg, "Сохранить", function()
     local name = cfgInput.Text
     if name == "" then return end
     local data = {}
@@ -908,38 +939,14 @@ cfgSave.MouseButton1Click:Connect(function()
         end)
     end
 end)
-
-local exportBtn = Instance.new("TextButton", pages.configs)
-exportBtn.Size = UDim2.new(1,0,0,32)
-exportBtn.BackgroundColor3 = Color3.fromRGB(255,255,255)
-exportBtn.BackgroundTransparency = 0.96
-exportBtn.BorderSizePixel = 0
-exportBtn.Text = T("export")
-exportBtn.Font = FNM; exportBtn.TextSize = 11
-exportBtn.TextColor3 = Color3.fromRGB(245,247,250)
-exportBtn.AutoButtonColor = false
-Instance.new("UICorner", exportBtn).CornerRadius = UDim.new(0,8)
-bindText(exportBtn, "export")
-exportBtn.MouseButton1Click:Connect(function()
+makeBtn(bodyCfg, "Экспорт в буфер", function()
     local data = {}
     for k,v in pairs(Config) do
         if k:sub(1,1) ~= "_" then data[k] = ser(v) end
     end
     pcall(function() setclipboard(HttpService:JSONEncode(data)) end)
 end)
-
-local importBtn = Instance.new("TextButton", pages.configs)
-importBtn.Size = UDim2.new(1,0,0,32)
-importBtn.BackgroundColor3 = Color3.fromRGB(255,255,255)
-importBtn.BackgroundTransparency = 0.96
-importBtn.BorderSizePixel = 0
-importBtn.Text = T("import")
-importBtn.Font = FNM; importBtn.TextSize = 11
-importBtn.TextColor3 = Color3.fromRGB(245,247,250)
-importBtn.AutoButtonColor = false
-Instance.new("UICorner", importBtn).CornerRadius = UDim.new(0,8)
-bindText(importBtn, "import")
-importBtn.MouseButton1Click:Connect(function()
+makeBtn(bodyCfg, "Импорт из буфера", function()
     local ok, clip = pcall(function() return getclipboard() end)
     if ok and clip and clip ~= "" then
         pcall(function()
@@ -947,48 +954,348 @@ importBtn.MouseButton1Click:Connect(function()
             for k,v in pairs(data) do
                 if Config[k] ~= nil then Config[k] = deser(v) end
             end
-            refreshLang()
         end)
     end
 end)
 
-Section(pages.settings, "section_appearance")
-makeSlider(pages.settings, "glass_alpha", "glass_alpha", 0.05, 0.85, 0.05)
-makeSlider(pages.settings, "glass_blur", "glass_blur", 0, 40)
-makeSlider(pages.settings, "corner_radius", "corner_radius", 0, 24)
-makeSlider(pages.settings, "menu_scale", "menu_scale", 0.8, 1.2, 0.05)
+-- Вкладка Настройки
+local pageSettings = pages.settings
+local gApp, bodyApp = makeGroup(pageSettings, "ВНЕШНИЙ ВИД")
+makeSlider(bodyApp, "glass_alpha", "Прозрачность фона", 0.05, 0.85, 0.05)
+makeSlider(bodyApp, "corner_radius", "Скругление углов", 0, 24)
+makeSlider(bodyApp, "menu_scale", "Масштаб меню", 0.8, 1.2, 0.05)
+makeToggle(bodyApp, "hud_visible", "Показывать HUD")
 
-Section(pages.settings, "section_hud")
-makeToggle(pages.settings, "hud_visible", "hud_visible")
+local gTheme, bodyTheme = makeGroup(pageSettings, "ТЕМЫ")
+local themes = {"glass", "dark", "light", "midnight"}
+local themeNames = {glass="Жидкое стекло", dark="Тёмная", light="Светлая", midnight="Midnight"}
 
-local langRow = Instance.new("Frame", pages.settings)
-langRow.Size = UDim2.new(1,0,0,38)
-langRow.BackgroundTransparency = 1
-local ruBtn = Instance.new("TextButton", langRow)
-ruBtn.Size = UDim2.new(0.5,-4,1,0)
-ruBtn.BackgroundColor3 = Color3.fromRGB(255,255,255)
-ruBtn.BackgroundTransparency = 0.96
-ruBtn.BorderSizePixel = 0
-ruBtn.Text = T("lang_ru")
-ruBtn.Font = FNM; ruBtn.TextSize = 11
-ruBtn.TextColor3 = Color3.fromRGB(245,247,250)
-ruBtn.AutoButtonColor = false
-Instance.new("UICorner", ruBtn).CornerRadius = UDim.new(0,8)
-bindText(ruBtn, "lang_ru")
-ruBtn.MouseButton1Click:Connect(function() updateConfig("lang","language","RU") end)
+local function ApplyMenuStyle(styleName)
+    local presets = {
+        glass = {alpha = 0.45, corner = 16, stroke = 0.85},
+        dark = {alpha = 0.15, corner = 12, stroke = 0.65},
+        light = {alpha = 0.25, corner = 18, stroke = 0.90},
+        midnight = {alpha = 0.55, corner = 20, stroke = 0.75},
+    }
+    local p = presets[styleName] or presets.glass
+    for _, f in ipairs(ThemeObjects.MainFrames) do
+        TS:Create(f, TweenInfo.new(0.25), {BackgroundTransparency = p.alpha}):Play()
+    end
+    for _, c in ipairs(ThemeObjects.Cards) do
+        TS:Create(c, TweenInfo.new(0.25), {BackgroundTransparency = math.min(1, p.alpha + 0.5)}):Play()
+    end
+    for _, s in ipairs(ThemeObjects.Strokes) do
+        TS:Create(s, TweenInfo.new(0.25), {Transparency = p.stroke}):Play()
+    end
+    for _, c in ipairs(ThemeObjects.Corners) do
+        TS:Create(c, TweenInfo.new(0.25), {CornerRadius = UDim.new(0, p.corner)}):Play()
+    end
+end
 
-local enBtn = Instance.new("TextButton", langRow)
-enBtn.Size = UDim2.new(0.5,-4,1,0)
-enBtn.Position = UDim2.new(0.5,4,0,0)
-enBtn.BackgroundColor3 = Color3.fromRGB(255,255,255)
-enBtn.BackgroundTransparency = 0.96
-enBtn.BorderSizePixel = 0
-enBtn.Text = T("lang_en")
-enBtn.Font = FNM; enBtn.TextSize = 11
-enBtn.TextColor3 = Color3.fromRGB(245,247,250)
-enBtn.AutoButtonColor = false
-Instance.new("UICorner", enBtn).CornerRadius = UDim.new(0,8)
-bindText(enBtn, "lang_en")
-enBtn.MouseButton1Click:Connect(function() updateConfig("lang","language","EN") end)
+for _, id in ipairs(themes) do
+    makeBtn(bodyTheme, themeNames[id], function()
+        Config.theme = id
+        ApplyMenuStyle(id)
+        saveConfig()
+    end)
+end
+
+local gLang, bodyLang = makeGroup(pageSettings, "ЯЗЫК")
+makeBtn(bodyLang, "Русский", function() Config.language = "RU"; saveConfig() end)
+makeBtn(bodyLang, "English", function() Config.language = "EN"; saveConfig() end)
 
 switchTab("visuals")
+
+-- ============================================================
+-- ЧИТ-ФУНКЦИИ
+-- ============================================================
+local monsters = {}
+local espCache = {}
+local chamsCache = {}
+
+local function isAlive(m)
+    local h = m:FindFirstChildOfClass("Humanoid")
+    return h and h.Health > 0
+end
+
+local function isMob(o)
+    if not o or not o:IsA("Model") or o == LP.Character or P:GetPlayerFromCharacter(o) then return false end
+    if o:FindFirstChildOfClass("Humanoid") then return true end
+    local n = string.lower(o.Name)
+    return string.find(n, "monster") or string.find(n, "bacteria") or string.find(n, "hound")
+end
+
+task.spawn(function()
+    while task.wait(1.5) do
+        local m = {}
+        local function scan(f)
+            for _, o in ipairs(f:GetChildren()) do
+                if isMob(o) and isAlive(o) then
+                    local p = o:FindFirstChild("Head") or o:FindFirstChild("HumanoidRootPart")
+                    if p then table.insert(m, {M = o, P = p}) end
+                elseif (o:IsA("Folder") or o:IsA("Model")) and o ~= LP.Character then
+                    scan(o)
+                end
+            end
+        end
+        scan(Workspace)
+        monsters = m
+    end
+end)
+
+local function removeESP(model)
+    local d = espCache[model]
+    if d then
+        if d.gui and d.gui.Parent then d.gui:Destroy() end
+        espCache[model] = nil
+    end
+end
+
+local function makeESP(model, root)
+    local gui = Instance.new("BillboardGui")
+    gui.Name = "sAs_ESP"
+    gui.AlwaysOnTop = true
+    gui.StudsOffset = Vector3.new(0, 2.6, 0)
+    gui.Size = UDim2.new(0, 120, 0, 24)
+    gui.Adornee = root
+    gui.Parent = GUIPARENT
+
+    local hpBg = Instance.new("Frame", gui)
+    hpBg.BackgroundColor3 = Config.esp_hp_bg
+    hpBg.BackgroundTransparency = 0.25
+    hpBg.BorderSizePixel = 0
+    hpBg.Size = UDim2.new(1, 0, 0, 4)
+    Instance.new("UICorner", hpBg).CornerRadius = UDim.new(1, 0)
+
+    local hpFill = Instance.new("Frame", hpBg)
+    hpFill.BackgroundColor3 = Config.esp_hp_color
+    hpFill.BorderSizePixel = 0
+    hpFill.Size = UDim2.new(1, 0, 1, 0)
+    Instance.new("UICorner", hpFill).CornerRadius = UDim.new(1, 0)
+
+    local name = Instance.new("TextLabel", gui)
+    name.BackgroundTransparency = 1
+    name.Size = UDim2.new(1, 0, 0, 14)
+    name.Position = UDim2.new(0, 0, 0, 6)
+    name.Font = FB
+    name.TextSize = 11
+    name.TextColor3 = Config.esp_name_color
+    name.TextStrokeTransparency = 0.4
+
+    local dist = Instance.new("TextLabel", gui)
+    dist.BackgroundTransparency = 1
+    dist.Size = UDim2.new(1, 0, 0, 12)
+    dist.Position = UDim2.new(0, 0, 0, 20)
+    dist.Font = FNM
+    dist.TextSize = 10
+    dist.TextColor3 = Color3.fromRGB(200, 200, 200)
+
+    espCache[model] = {gui = gui, hpBg = hpBg, hpFill = hpFill, name = name, dist = dist}
+end
+
+local function updateESP(d, model, dist)
+    local h = model:FindFirstChildOfClass("Humanoid")
+    local hp = h and (h.Health / math.max(h.MaxHealth, 1)) or 0
+    d.name.Text = model.Name
+    d.dist.Text = string.format("[%dm]", math.floor(dist))
+    d.hpFill.Size = UDim2.new(math.clamp(hp, 0, 1), 0, 1, 0)
+    d.hpFill.BackgroundColor3 = (hp > 0.5) and Color3.fromRGB(0,255,100)
+        or (hp > 0.25 and Color3.fromRGB(255,200,0) or Color3.fromRGB(255,50,50))
+    local scale = math.clamp(1.6 - (dist / Config.esp_max_dist) * 1.0, 0.4, 1.6)
+    d.hpBg.Size = UDim2.new(scale, 0, 0, 4)
+    d.name.Visible = Config.esp_show_name
+    d.dist.Visible = Config.esp_show_dist
+    d.hpBg.Visible = Config.esp_show_hp
+end
+
+task.spawn(function()
+    while task.wait(0.15) do
+        local lpRoot = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+        if lpRoot and Config.p_esp then
+            for _, plr in ipairs(P:GetPlayers()) do
+                if plr ~= LP and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                    local root = plr.Character.HumanoidRootPart
+                    local dist = (root.Position - lpRoot.Position).Magnitude
+                    if dist <= Config.esp_max_dist then
+                        if not espCache[plr.Character] then makeESP(plr.Character, root) end
+                        updateESP(espCache[plr.Character], plr.Character, dist)
+                    else
+                        removeESP(plr.Character)
+                    end
+                end
+            end
+        else
+            for m in pairs(espCache) do removeESP(m) end
+        end
+    end
+end)
+
+local function makeChams(model, isMonster)
+    local hl = Instance.new("Highlight")
+    hl.Adornee = model
+    hl.FillColor = isMonster and Config.chams_monster_color or Config.chams_color
+    hl.OutlineColor = isMonster and Config.chams_monster_outline_color or Config.chams_outline_color
+    hl.FillTransparency = Config.chams_opacity
+    hl.OutlineTransparency = Config.chams_outline and 0 or 1
+    hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    hl.Parent = GUIPARENT
+    chamsCache[model] = hl
+end
+
+local function removeChams(model)
+    if chamsCache[model] then chamsCache[model]:Destroy(); chamsCache[model] = nil end
+end
+
+task.spawn(function()
+    while task.wait(0.2) do
+        if Config.chams then
+            for _, plr in ipairs(P:GetPlayers()) do
+                if plr ~= LP and plr.Character and Config.chams_players then
+                    if not chamsCache[plr.Character] then makeChams(plr.Character, false) end
+                    local hl = chamsCache[plr.Character]
+                    hl.FillColor = Config.chams_color
+                    hl.OutlineColor = Config.chams_outline_color
+                    hl.FillTransparency = Config.chams_opacity
+                    hl.OutlineTransparency = Config.chams_outline and 0 or 1
+                end
+            end
+            if Config.chams_monsters then
+                for _, d in ipairs(monsters) do
+                    if d.M and d.M.Parent then
+                        if not chamsCache[d.M] then makeChams(d.M, true) end
+                        local hl = chamsCache[d.M]
+                        hl.FillColor = Config.chams_monster_color
+                        hl.OutlineColor = Config.chams_monster_outline_color
+                        hl.FillTransparency = Config.chams_opacity
+                        hl.OutlineTransparency = Config.chams_outline and 0 or 1
+                    end
+                end
+            end
+        else
+            for m in pairs(chamsCache) do removeChams(m) end
+        end
+    end
+end)
+
+local aimCircleGui = Instance.new("ScreenGui")
+aimCircleGui.Name = "sAs_pop_AimCircle"
+aimCircleGui.ResetOnSpawn = false
+aimCircleGui.DisplayOrder = 900
+aimCircleGui.IgnoreGuiInset = true
+aimCircleGui.Parent = GUIPARENT
+
+local aimCircle = Instance.new("Frame", aimCircleGui)
+aimCircle.AnchorPoint = Vector2.new(0.5, 0.5)
+aimCircle.Position = UDim2.new(0.5, 0, 0.5, 0)
+aimCircle.BackgroundTransparency = 1
+aimCircle.BorderSizePixel = 0
+aimCircle.Size = UDim2.new(0, Config.aim_fov * 2, 0, Config.aim_fov * 2)
+local aimStroke = Instance.new("UIStroke", aimCircle)
+aimStroke.Thickness = 2
+aimStroke.Transparency = 0.3
+aimStroke.Color = Config.aim_color
+Instance.new("UICorner", aimCircle).CornerRadius = UDim.new(1, 0)
+aimCircle.Visible = false
+
+onChange("aim_fov", function(v) aimCircle.Size = UDim2.new(0, v * 2, 0, v * 2) end)
+onChange("aim_color", function(v) aimStroke.Color = v; dot.BackgroundColor3 = v end)
+onChange("aim_circle", function(v) aimCircle.Visible = v and Config.aim end)
+
+RS.RenderStepped:Connect(function(dt)
+    aimCircle.Visible = Config.aim and Config.aim_circle
+    if Config.chams and Config.chams_pulse then
+        local pulse = 0.5 + 0.5 * math.sin(tick() * Config.chams_pulse_speed * 2)
+        for _, hl in pairs(chamsCache) do
+            if hl and hl.Parent then
+                hl.OutlineTransparency = Config.chams_outline and (1 - pulse * 0.6) or 1
+                hl.FillTransparency = Config.chams_opacity - 0.1 * pulse
+            end
+        end
+    end
+
+    if Config.aim then
+        local ctr = Vector2.new(CAM.ViewportSize.X * 0.5, CAM.ViewportSize.Y * 0.5)
+        local best, bestD = nil, Config.aim_fov
+        for _, plr in ipairs(P:GetPlayers()) do
+            if plr ~= LP and plr.Character then
+                local head = plr.Character:FindFirstChild("Head")
+                if head then
+                    local sp, on = CAM:WorldToViewportPoint(head.Position)
+                    if on then
+                        local md = (Vector2.new(sp.X, sp.Y) - ctr).Magnitude
+                        if md < bestD then bestD = md; best = head end
+                    end
+                end
+            end
+        end
+        for _, d in ipairs(monsters) do
+            if d.P and d.P.Parent then
+                local sp, on = CAM:WorldToViewportPoint(d.P.Position)
+                if on then
+                    local md = (Vector2.new(sp.X, sp.Y) - ctr).Magnitude
+                    if md < bestD then bestD = md; best = d.P end
+                end
+            end
+        end
+        if best then
+            local target = CFrame.new(CAM.CFrame.Position, best.Position)
+            CAM.CFrame = CAM.CFrame:Lerp(target, math.clamp(dt * (60 / math.max(Config.aim_smooth, 1)), 0, 1))
+        end
+    end
+
+    local char = LP.Character
+    if char then
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then hum.WalkSpeed = Config.speedhack and Config.speed or 16 end
+        if Config.noclip then
+            for _, p in ipairs(char:GetDescendants()) do
+                if p:IsA("BasePart") then p.CanCollide = false end
+            end
+        end
+    end
+
+    if math.abs(CAM.FieldOfView - Config.fov) > 0.1 then CAM.FieldOfView = Config.fov end
+    if Config.fullbright then
+        L.Ambient = Color3.fromRGB(255,255,255); L.Brightness = 2
+    else
+        L.Ambient = Color3.fromRGB(128,128,128); L.Brightness = 1
+    end
+end)
+
+local function spawnTracer(fromPos, toPos)
+    local p = Instance.new("Part")
+    p.Anchored = true; p.CanCollide = false
+    p.Material = Enum.Material.Neon
+    p.Color = Config.tracers_color
+    p.Transparency = 0.2
+    local dist = (toPos - fromPos).Magnitude
+    p.Size = Vector3.new(Config.tracers_width / 20, Config.tracers_width / 20, dist)
+    p.CFrame = CFrame.new(fromPos, toPos) * CFrame.new(0, 0, -dist / 2)
+    p.Parent = Workspace
+    task.delay(Config.tracers_life, function()
+        if p and p.Parent then p:Destroy() end
+    end)
+end
+
+UIS.InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if Config.tracers and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+        local char = LP.Character
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        if root then
+            local target = nil
+            local ctr = Vector2.new(CAM.ViewportSize.X * 0.5, CAM.ViewportSize.Y * 0.5)
+            local bestD = Config.tracker_radius
+            for _, d in ipairs(monsters) do
+                if d.P and d.P.Parent then
+                    local sp, on = CAM:WorldToViewportPoint(d.P.Position)
+                    if on then
+                        local md = (Vector2.new(sp.X, sp.Y) - ctr).Magnitude
+                        if md < bestD then bestD = md; target = d.P.Position end
+                    end
+                end
+            end
+            spawnTracer(root.Position, target or (root.Position + CAM.CFrame.LookVector * 100))
+        end
+    end
+end)
