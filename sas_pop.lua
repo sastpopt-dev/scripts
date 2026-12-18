@@ -268,7 +268,8 @@ DE = {
     preview_name = "Target_Player",
     preview_dist = "[48m]",
     status_premium = "PREMIUM",
-},    ES = {
+},
+        ES = {
         lang_title = "Seleccionar idioma",
         lang_sub = "Elige tu idioma preferido para la interfaz",
         ru = "Русский", en = "English", de = "Deutsch", es = "Español",
@@ -748,18 +749,20 @@ local langDim = create("Frame", {
     BackgroundColor3 = Color3.fromRGB(4, 5, 10),
     BackgroundTransparency = 0.12,
     BorderSizePixel = 0,
+    Active = false,
 }, langGui)
 
-local langCard = create("CanvasGroup", {
+local langCard = create("Frame", {
     AnchorPoint = Vector2.new(0.5, 0.5),
     Position = UDim2.new(0.5, 0, 0.5, 34),
     Size = UDim2.new(0, 480, 0, 350),
     BackgroundColor3 = Color3.fromRGB(14, 17, 27),
     BackgroundTransparency = 0.08,
     BorderSizePixel = 0,
-    GroupTransparency = 1,
+    Active = false,
 }, langDim)
 addCorner(langCard, 20)
+
 local langStroke = create("UIStroke", {
     Color = Color3.fromRGB(255, 255, 255),
     Transparency = 0.75,
@@ -819,11 +822,15 @@ local langGrid = create("Frame", {
     Size = UDim2.new(1, -40, 0, 140),
     Position = UDim2.new(0, 20, 0, 180),
     BackgroundTransparency = 1,
+    Active = false,
 }, langCard)
-create("UIListLayout", {
-    FillDirection = Enum.FillDirection.Horizontal,
-    Padding = UDim.new(0, 10),
+
+local langGridLayout = create("UIGridLayout", {
+    CellSize = UDim2.new(0.48, 0, 0, 60),
+    CellPadding = UDim2.new(0.04, 0, 0, 10),
     SortOrder = Enum.SortOrder.LayoutOrder,
+    HorizontalAlignment = Enum.HorizontalAlignment.Left,
+    VerticalAlignment = Enum.VerticalAlignment.Top,
 }, langGrid)
 
 local langButtons = {}
@@ -834,14 +841,15 @@ local function buildLangButtons()
         { code = "DE", label = "Deutsch", sub = "DE" },
         { code = "ES", label = "Español", sub = "ES" },
     }
-    for _, item in ipairs(list) do
+    for idx, item in ipairs(list) do
         local b = create("TextButton", {
-            Size = UDim2.new(0.5, -5, 0, 60),
             BackgroundColor3 = Color3.fromRGB(24, 29, 46),
             BackgroundTransparency = 0.25,
             BorderSizePixel = 0,
             Text = "",
             AutoButtonColor = false,
+            Active = true,
+            LayoutOrder = idx,
         }, langGrid)
         addCorner(b, 12)
         local st = create("UIStroke", {
@@ -858,6 +866,7 @@ local function buildLangButtons()
             TextSize = 14,
             TextColor3 = Color3.fromRGB(245, 247, 252),
             TextXAlignment = Enum.TextXAlignment.Left,
+            Active = false,
         }, b)
         local s = create("TextLabel", {
             Size = UDim2.new(1, -12, 0, 16),
@@ -868,6 +877,7 @@ local function buildLangButtons()
             TextSize = 11,
             TextColor3 = Color3.fromRGB(148, 158, 180),
             TextXAlignment = Enum.TextXAlignment.Left,
+            Active = false,
         }, b)
         langButtons[item.code] = { btn = b, stroke = st, title = t, sub = s }
         b.MouseEnter:Connect(function()
@@ -1800,7 +1810,6 @@ local function createLiveESPPreview(pageId)
         Thickness = 1,
     }, box)
 
-    -- ViewportFrame с 3D-болванкой
     local vp = create("ViewportFrame", {
         Size = UDim2.new(1, 0, 1, 0),
         BackgroundTransparency = 1,
@@ -1836,7 +1845,6 @@ local function createLiveESPPreview(pageId)
     part("LeftLeg", Vector3.new(0.95, 2, 0.95), Vector3.new(-0.5, -1, 0), dummyColor)
     part("RightLeg", Vector3.new(0.95, 2, 0.95), Vector3.new(0.5, -1, 0), dummyColor)
 
-    -- 2D-оверлей ESP поверх ViewportFrame
     local chamsGlow = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0.53, 0),
@@ -1853,7 +1861,6 @@ local function createLiveESPPreview(pageId)
         Thickness = 2,
     }, chamsGlow)
 
-    -- HP Bar сверху над силуэтом
     local hpBg = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 1),
         Position = UDim2.new(0.5, 0, 0.5, -74),
@@ -1872,7 +1879,6 @@ local function createLiveESPPreview(pageId)
     }, hpBg)
     addCorner(hpFill, 99)
 
-    -- Ник и дистанция
     local nameTag = create("TextLabel", {
         AnchorPoint = Vector2.new(0.5, 1),
         Position = UDim2.new(0.5, 0, 0.5, -82),
@@ -1927,7 +1933,6 @@ end
 -- ============================================================
 -- 13. НАПОЛНЕНИЕ ВКЛАДОК
 -- ============================================================
--- Создаём вкладки и страницы
 for i, id in ipairs(tabOrder) do
     local locKey = "tabs." .. id
     makeTabButton(id, locKey, i)
@@ -2325,11 +2330,9 @@ function refreshLanguage()
         end
     end
 
-    -- Заголовок текущей вкладки
     local curKey = (currentTab == "home") and "home_title" or ("tabs." .. currentTab)
     pageTitle.Text = resolve(curKey)
 
-    -- Обновляем тексты кнопок языка
     if wTitle then
         wTitle.Text = loc.welcome
         wSub.Text = loc.welcome_sub
@@ -2338,12 +2341,11 @@ function refreshLanguage()
     langTitleLbl.Text = loc.lang_title
     langSubLbl.Text = loc.lang_sub
 
-    -- Обновляем live preview
     if updateLivePreview then updateLivePreview() end
 end
 
 -- ============================================================
--- 15. ГЛАВНЫЙ ЦИКЛ АНИМАЦИЙ (RGB, ЧАСТИЦЫ, ЖИВОЕ ПРЕВЬЮ)
+-- 15. ГЛАВНЫЙ ЦИКЛ АНИМАЦИЙ
 -- ============================================================
 local frameCounter = 0
 local frameTimer = tick()
@@ -2351,7 +2353,6 @@ local frameTimer = tick()
 RS.RenderStepped:Connect(function(dt)
     local now = tick()
 
-    -- RGB переливания акцентов
     if Config.accentRGB then
         local c1 = rgbColor(now, 0)
         local c2 = rgbColor(now, 0.35)
@@ -2375,8 +2376,7 @@ RS.RenderStepped:Connect(function(dt)
         end
     end
 
-    -- Пульсация и живое превью ESP
-    if previewRefs.chamsGlow then
+        if previewRefs.chamsGlow then
         if Config.chams_pulse and Config.chams then
             local pulse = 0.5 + 0.5 * math.sin(now * 4)
             local baseTrans = 1 - math.clamp(Config.chams_opacity, 0.05, 0.95)
@@ -2391,7 +2391,6 @@ RS.RenderStepped:Connect(function(dt)
         previewRefs.hpFill.BackgroundColor3 = Config.hp_color
     end
 
-    -- 2D-частицы на фоне
     if bgFXGui.Enabled then
         local vp = fxLayer.AbsoluteSize
         if vp.X > 0 and vp.Y > 0 then
@@ -2429,7 +2428,6 @@ RS.RenderStepped:Connect(function(dt)
         end
     end
 
-    -- FPS / Ping счётчики
     frameCounter = frameCounter + 1
     if now - frameTimer >= 0.5 then
         local fps = math.floor(frameCounter / (now - frameTimer) + 0.5)
@@ -2446,29 +2444,30 @@ RS.RenderStepped:Connect(function(dt)
 end)
 
 -- ============================================================
--- 16. ПОСЛЕДОВАТЕЛЬНОСТЬ ЗАПУСКА (ШАГ 1 -> ШАГ 2 -> ШАГ 3)
+-- 16. ЗАПУСК: ШАГ 1 -> ШАГ 2 -> ШАГ 3
 -- ============================================================
--- Главное меню НАМЕРТВО СКРЫТО
 mainCanvas.Visible = false
 welcomeDim.Visible = false
 welcomeCard.Visible = false
 
--- ШАГ 1: Плавно выезжает окно выбора языка
-langCard.GroupTransparency = 1
+-- ШАГ 1: окно выбора языка
+langCard.BackgroundTransparency = 1
+langStroke.Transparency = 1
 langCard.Position = UDim2.new(0.5, 0, 0.5, 60)
-tween(langCard, 0.45, { GroupTransparency = 0, Position = UDim2.new(0.5, 0, 0.5, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+tween(langCard, 0.45, { BackgroundTransparency = 0.08, Position = UDim2.new(0.5, 0, 0.5, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+tween(langStroke, 0.45, { Transparency = 0.75 })
 
 local function selectLanguageAndProceed(code)
     Config.language = code
     refreshLanguage()
     refreshLangButtons()
 
-    -- Плавно скрываем окно выбора языка
-    tween(langCard, 0.3, { GroupTransparency = 1, Position = UDim2.new(0.5, 0, 0.5, -40) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+    tween(langCard, 0.3, { BackgroundTransparency = 1, Position = UDim2.new(0.5, 0, 0.5, -40) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+    tween(langStroke, 0.3, { Transparency = 1 })
     task.wait(0.32)
     langGui:Destroy()
 
-    -- ШАГ 2: Экран приветствия на выбранном языке
+    -- ШАГ 2: приветствие
     welcomeDim.Visible = true
     welcomeCard.Visible = true
     welcomeCard.GroupTransparency = 1
@@ -2489,7 +2488,7 @@ local function selectLanguageAndProceed(code)
         task.wait(0.34)
         welcomeGui:Destroy()
 
-        -- ШАГ 3: Плавно открываем главное меню
+        -- ШАГ 3: главное меню
         mainCanvas.Visible = true
         mainCanvas.GroupTransparency = 1
         mainCanvas.Position = UDim2.new(0.5, 0, 0.5, 28)
@@ -2502,8 +2501,6 @@ local function selectLanguageAndProceed(code)
 
         task.wait(0.15)
         switchTab("home")
-        -- Начальная установка активной плашки
-        local firstBtn = tabButtons["home"].btn
         activePill.Position = UDim2.new(0, 0, 0, 0)
     end
 
@@ -2517,7 +2514,6 @@ for code, data in pairs(langButtons) do
     end)
 end
 
--- Первичная инициализация локализации и темы
 applyTheme(Config.theme)
 refreshLanguage()
 refreshLangButtons()
