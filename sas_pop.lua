@@ -2375,8 +2375,7 @@ RS.RenderStepped:Connect(function(dt)
             t.TextColor3 = c2
         end
     end
-
-    if previewRefs.chamsGlow then
+            if previewRefs.chamsGlow then
         if Config.chams_pulse and Config.chams then
             local pulse = 0.5 + 0.5 * math.sin(now * 4)
             local baseTrans = 1 - math.clamp(Config.chams_opacity, 0.05, 0.95)
@@ -2456,6 +2455,40 @@ langCard.Position = UDim2.new(0.5, 0, 0.5, 60)
 tween(langCard, 0.45, { BackgroundTransparency = 0.08, Position = UDim2.new(0.5, 0, 0.5, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 tween(langStroke, 0.45, { Transparency = 0.75 })
 
+-- Кнопка "Подтвердить" под сеткой языков
+local confirmBtn = create("TextButton", {
+    AnchorPoint = Vector2.new(0.5, 1),
+    Position = UDim2.new(0.5, 0, 1, -20),
+    Size = UDim2.new(0, 200, 0, 40),
+    BackgroundColor3 = Color3.fromRGB(124, 92, 255),
+    BorderSizePixel = 0,
+    Text = "Подтвердить",
+    Font = FONT_BOLD,
+    TextSize = 14,
+    TextColor3 = Color3.new(1, 1, 1),
+    AutoButtonColor = false,
+    Visible = false,
+}, langCard)
+addCorner(confirmBtn, 12)
+local confirmGrad = create("UIGradient", {
+    Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(124, 92, 255)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(34, 211, 238)),
+    }),
+}, confirmBtn)
+
+-- выбор языка (только выделение, без запуска)
+local selectedLang = nil
+local function setSelectedLang(code)
+    selectedLang = code
+    for c, data in pairs(langButtons) do
+        local active = (c == code)
+        tween(data.stroke, 0.16, { Transparency = active and 0 or 0.82, Color = active and Color3.new(1,1,1) or Color3.fromRGB(255,255,255) })
+        tween(data.btn, 0.16, { BackgroundColor3 = active and Color3.fromRGB(40, 46, 70) or Color3.fromRGB(24, 29, 46) })
+    end
+    confirmBtn.Visible = true
+end
+
 function selectLanguageAndProceed(code)
     Config.language = code
     refreshLanguage()
@@ -2505,11 +2538,15 @@ function selectLanguageAndProceed(code)
     task.delay(3.2, finishWelcome)
 end
 
+confirmBtn.MouseButton1Click:Connect(function()
+    if selectedLang then
+        selectLanguageAndProceed(selectedLang)
+    end
+end)
+
 for code, data in pairs(langButtons) do
     data.btn.MouseButton1Click:Connect(function()
-        if type(selectLanguageAndProceed) == "function" then
-            selectLanguageAndProceed(code)
-        end
+        setSelectedLang(code)
     end)
 end
 
