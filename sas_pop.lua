@@ -749,17 +749,19 @@ local langDim = create("Frame", {
     BackgroundColor3 = Color3.fromRGB(4, 5, 10),
     BackgroundTransparency = 0.12,
     BorderSizePixel = 0,
-    Active = false,
+    Active = true,
+    ZIndex = 1,
 }, langGui)
 
 local langCard = create("Frame", {
     AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.new(0.5, 0, 0.5, 34),
-    Size = UDim2.new(0, 480, 0, 350),
+    Position = UDim2.new(0.5, 0, 0.5, 0),
+    Size = UDim2.new(0, 500, 0, 420),
     BackgroundColor3 = Color3.fromRGB(14, 17, 27),
     BackgroundTransparency = 0.08,
     BorderSizePixel = 0,
-    Active = false,
+    Active = true,
+    ZIndex = 2,
 }, langDim)
 addCorner(langCard, 20)
 
@@ -781,6 +783,7 @@ local langLogo = create("Frame", {
     Position = UDim2.new(0.5, -27, 0, 34),
     BackgroundColor3 = Color3.fromRGB(124, 92, 255),
     BorderSizePixel = 0,
+    ZIndex = 3,
 }, langCard)
 addCorner(langLogo, 16)
 local langLogoGrad = create("UIGradient", {
@@ -796,6 +799,7 @@ local langLogoText = create("TextLabel", {
     Font = FONT_BOLD,
     TextSize = 26,
     TextColor3 = Color3.new(1, 1, 1),
+    ZIndex = 4,
 }, langLogo)
 
 local langTitleLbl = create("TextLabel", {
@@ -806,6 +810,7 @@ local langTitleLbl = create("TextLabel", {
     Font = FONT_BOLD,
     TextSize = 22,
     TextColor3 = Color3.fromRGB(245, 247, 252),
+    ZIndex = 3,
 }, langCard)
 
 local langSubLbl = create("TextLabel", {
@@ -816,13 +821,15 @@ local langSubLbl = create("TextLabel", {
     Font = FONT_REG,
     TextSize = 13,
     TextColor3 = Color3.fromRGB(148, 158, 180),
+    ZIndex = 3,
 }, langCard)
 
 local langGrid = create("Frame", {
     Size = UDim2.new(1, -40, 0, 140),
-    Position = UDim2.new(0, 20, 0, 180),
+    Position = UDim2.new(0, 20, 0, 176),
     BackgroundTransparency = 1,
-    Active = false,
+    Active = true,
+    ZIndex = 3,
 }, langCard)
 
 local langGridLayout = create("UIGridLayout", {
@@ -849,6 +856,7 @@ local function buildLangButtons()
             Text = "",
             AutoButtonColor = false,
             Active = true,
+            ZIndex = 4,
             LayoutOrder = idx,
         }, langGrid)
         addCorner(b, 12)
@@ -867,6 +875,7 @@ local function buildLangButtons()
             TextColor3 = Color3.fromRGB(245, 247, 252),
             TextXAlignment = Enum.TextXAlignment.Left,
             Active = false,
+            ZIndex = 5,
         }, b)
         local s = create("TextLabel", {
             Size = UDim2.new(1, -12, 0, 16),
@@ -878,6 +887,7 @@ local function buildLangButtons()
             TextColor3 = Color3.fromRGB(148, 158, 180),
             TextXAlignment = Enum.TextXAlignment.Left,
             Active = false,
+            ZIndex = 5,
         }, b)
         langButtons[item.code] = { btn = b, stroke = st, title = t, sub = s }
         b.MouseEnter:Connect(function()
@@ -887,11 +897,6 @@ local function buildLangButtons()
         b.MouseLeave:Connect(function()
             tween(b, 0.16, { BackgroundTransparency = 0.25 })
             st.Transparency = 0.82
-        end)
-        b.MouseButton1Click:Connect(function()
-            tween(b, 0.1, { BackgroundTransparency = 0.35 })
-            task.wait(0.06)
-            tween(b, 0.15, { BackgroundTransparency = 0.2 })
         end)
     end
 end
@@ -2302,6 +2307,85 @@ for _, code in ipairs(langCodes) do
         showToast(LOC[code].toast_lang, Config.accent_color)
     end)
 end
+
+        end
+        
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(124, 92, 255)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(34, 211, 238)),
+    }),
+}, confirmBtn)
+confirmBtn.Visible = true
+
+confirmBtn.MouseEnter:Connect(function()
+    tween(confirmBtn, 0.14, { BackgroundTransparency = 0.15 })
+end)
+confirmBtn.MouseLeave:Connect(function()
+    tween(confirmBtn, 0.14, { BackgroundTransparency = 0 })
+end)
+
+-- выбор языка (только выделение)
+local selectedLang = nil
+local function setSelectedLang(code)
+    selectedLang = code
+    for c, data in pairs(langButtons) do
+        local active = (c == code)
+        tween(data.stroke, 0.16, {
+            Transparency = active and 0 or 0.82,
+            Color = active and Color3.new(1, 1, 1) or Color3.fromRGB(255, 255, 255)
+        })
+        tween(data.btn, 0.16, {
+            BackgroundColor3 = active and Color3.fromRGB(40, 46, 70) or Color3.fromRGB(24, 29, 46)
+        })
+    end
+end
+
+-- ОБЪЯВЛЯЕМ selectLanguageAndProceed ДО ПОДПИСКИ НА КНОПКУ
+local function selectLanguageAndProceed(code)
+    if not code then return end
+    Config.language = code
+    refreshLanguage()
+    refreshLangButtons()
+
+    tween(langCard, 0.3, { BackgroundTransparency = 1, Position = UDim2.new(0.5, 0, 0.5, -40) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+    tween(langStroke, 0.3, { Transparency = 1 })
+    tween(confirmBtn, 0.3, { BackgroundTransparency = 1, TextTransparency = 1 })
+    task.wait(0.32)
+    langGui:Destroy()
+
+    welcomeDim.Visible = true
+    welcomeCard.Visible = true
+    welcomeCard.GroupTransparency = 1
+    welcomeCard.Position = UDim2.new(0.5, 0, 0.5, 48)
+    local loc = LOC[Config.language] or LOC.RU
+    wTitle.Text = loc.welcome
+    wSub.Text = loc.welcome_sub
+    wEnterBtn.Text = loc.enter
+
+    tween(welcomeCard, 0.42, { GroupTransparency = 0, Position = UDim2.new(0.5, 0, 0.5, 0) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+    local finished = false
+    local function finishWelcome()
+        if finished then return end
+        finished = true
+        tween(welcomeCard, 0.3, { GroupTransparency = 1, Position = UDim2.new(0.5, 0, 0.5, -40) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+        tween(welcomeDim, 0.32, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+        task.wait(0.34)
+        welcomeGui:Destroy()
+
+        mainCanvas.Visible = true
+        mainCanvas.GroupTransparency = 1
+        mainCanvas.Position = UDim2.new(0.5, 0, 0.5, 28)
+        mainCanvas.Size = UDim2.new(0, 900, 0, 580)
+        tween(mainCanvas, 0.45, {
+            GroupTransparency = 0,
+            Position = UDim2.new(0.5, 0, 0.5, 0),
+            Size = UDim2.new(0, 920, 0, 590),
+        }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+
+        task.wait(0.15)
+        switchTab("home")
+        activePill.Position = UDim2.new(0, 0, 0, 0)
+    end
 -- ============================================================
 -- 14. ФУНКЦИЯ ОБНОВЛЕНИЯ ЛОКАЛИЗАЦИИ
 -- ============================================================
@@ -2455,14 +2539,11 @@ langCard.Position = UDim2.new(0.5, 0, 0.5, 60)
 tween(langCard, 0.45, { BackgroundTransparency = 0.08, Position = UDim2.new(0.5, 0, 0.5, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 tween(langStroke, 0.45, { Transparency = 0.75 })
 
--- УВЕЛИЧИВАЕМ КАРТОЧКУ, ЧТОБЫ КНОПКА НЕ ПЕРЕКРЫВАЛА СЕТКУ
-langCard.Size = UDim2.new(0, 480, 0, 410)
-
--- Кнопка "Подтвердить" — ниже сетки, с отступом
+-- Кнопка "Подтвердить" — НЕ ПЕРЕКРЫВАЕТ сетку, ниже неё
 local confirmBtn = create("TextButton", {
     AnchorPoint = Vector2.new(0.5, 0),
-    Position = UDim2.new(0.5, 0, 1, -72),
-    Size = UDim2.new(0, 220, 0, 42),
+    Position = UDim2.new(0.5, 0, 0, 336),
+    Size = UDim2.new(0, 220, 0, 46),
     BackgroundColor3 = Color3.fromRGB(124, 92, 255),
     BorderSizePixel = 0,
     Text = "Подтвердить",
@@ -2480,7 +2561,6 @@ local confirmGrad = create("UIGradient", {
         ColorSequenceKeypoint.new(1, Color3.fromRGB(34, 211, 238)),
     }),
 }, confirmBtn)
-confirmBtn.Visible = true
 
 confirmBtn.MouseEnter:Connect(function()
     tween(confirmBtn, 0.14, { BackgroundTransparency = 0.15 })
@@ -2489,15 +2569,15 @@ confirmBtn.MouseLeave:Connect(function()
     tween(confirmBtn, 0.14, { BackgroundTransparency = 0 })
 end)
 
--- выбор языка (только выделение)
-local selectedLang = nil
+local selectedLang = Config.language or "RU"
+
 local function setSelectedLang(code)
     selectedLang = code
     for c, data in pairs(langButtons) do
         local active = (c == code)
         tween(data.stroke, 0.16, {
             Transparency = active and 0 or 0.82,
-            Color = active and Color3.new(1, 1, 1) or Color3.fromRGB(255, 255, 255)
+            Color = Color3.new(1, 1, 1)
         })
         tween(data.btn, 0.16, {
             BackgroundColor3 = active and Color3.fromRGB(40, 46, 70) or Color3.fromRGB(24, 29, 46)
@@ -2505,7 +2585,8 @@ local function setSelectedLang(code)
     end
 end
 
--- ОБЪЯВЛЯЕМ selectLanguageAndProceed ДО ПОДПИСКИ НА КНОПКУ
+setSelectedLang(selectedLang)
+
 local function selectLanguageAndProceed(code)
     if not code then return end
     Config.language = code
@@ -2557,10 +2638,8 @@ local function selectLanguageAndProceed(code)
     task.delay(3.2, finishWelcome)
 end
 
--- ПОДПИСКА НА КНОПКУ ПОСЛЕ ОБЪЯВЛЕНИЯ
 confirmBtn.MouseButton1Click:Connect(function()
-    local code = selectedLang or Config.language or "RU"
-    selectLanguageAndProceed(code)
+    selectLanguageAndProceed(selectedLang)
 end)
 
 for code, data in pairs(langButtons) do
