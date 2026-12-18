@@ -60,6 +60,8 @@ local Config = {
     chams_vis=Color3.fromRGB(0,150,255), chams_hid=Color3.fromRGB(255,50,50),
     chams_color=Color3.fromRGB(0,150,255),
     chams_color_hidden=Color3.fromRGB(255,50,50),
+    chams_monster_color=Color3.fromRGB(0,255,120),
+    chams_monster_outline_color=Color3.fromRGB(0,255,120),
     chams_opacity=0.35,
     chams_outline=true,
     chams_outline_color=Color3.fromRGB(0,150,255),
@@ -83,7 +85,6 @@ local Config = {
 
 local DEFAULTS = {}
 for k,v in pairs(Config) do DEFAULTS[k] = v end
-
 local LOC = {
     RU = {
         title="Главная", visuals="Визуал", aim="Аим", misc="Прочее",
@@ -109,6 +110,8 @@ local LOC = {
         chams_opacity="Прозрачность Chams", chams_pulse="Материализация (пульсация)",
         chams_pulse_speed="Скорость пульсации",
         chams_color="Цвет Chams", chams_outline_color="Цвет обводки",
+        chams_monster_color="Цвет Chams (монстры)",
+        chams_monster_outline_color="Цвет обводки (монстры)",
         fx_enabled="Включить частицы", fx_count="Количество",
         fx_size="Размер", fx_glow="Свечение", fx_speed="Скорость",
         fx_turbulence="Турбулентность",
@@ -133,7 +136,7 @@ local LOC = {
         save="Сохранить", export="Экспорт в буфер",
         import="Импорт из буфера",
         cfg_placeholder="Название конфига...",
-        welcome_title="Вас приветствует SusPop Studio",
+        welcome_title="SusPop приветствует вас",
         welcome_sub="Интерфейс успешно загружен",
         lang_ru="Русский", lang_en="English",
     },
@@ -161,6 +164,8 @@ local LOC = {
         chams_opacity="Chams opacity", chams_pulse="Materialize (pulse)",
         chams_pulse_speed="Pulse speed",
         chams_color="Chams color", chams_outline_color="Outline color",
+        chams_monster_color="Chams color (monsters)",
+        chams_monster_outline_color="Outline color (monsters)",
         fx_enabled="Enable particles", fx_count="Count",
         fx_size="Size", fx_glow="Glow", fx_speed="Speed",
         fx_turbulence="Turbulence",
@@ -185,7 +190,7 @@ local LOC = {
         save="Save", export="Export to clipboard",
         import="Import from clipboard",
         cfg_placeholder="Config name...",
-        welcome_title="Welcome to SusPop Studio",
+        welcome_title="SusPop welcomes you",
         welcome_sub="Interface loaded successfully",
         lang_ru="Русский", lang_en="English",
     },
@@ -266,85 +271,45 @@ local function showWelcome()
     gui.Parent = GUIPARENT
 
     local backdrop = Instance.new("Frame", gui)
-    backdrop.Size = UDim2.fromScale(1, 1)
-    backdrop.BackgroundColor3 = Color3.fromRGB(8, 10, 16)
-    backdrop.BackgroundTransparency = 0.25
+    backdrop.Size = UDim2.new(3, 0, 3, 0)
+    backdrop.Position = UDim2.new(-1, 0, -1, 0)
+    backdrop.BackgroundColor3 = Color3.new(0, 0, 0)
+    backdrop.BackgroundTransparency = 0
     backdrop.BorderSizePixel = 0
     backdrop.ZIndex = 100
-    Instance.new("UIGradient", backdrop).Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(8,10,16)),
-        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(20,16,40)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(8,10,16)),
-    })
 
-    local card = Instance.new("Frame", backdrop)
-    card.AnchorPoint = Vector2.new(0.5, 0.5)
-    card.Position = UDim2.fromScale(0.5, 0.5)
-    card.Size = UDim2.new(0, 420, 0, 140)
-    card.BackgroundColor3 = Color3.fromRGB(14,16,22)
-    card.BackgroundTransparency = 0.35
-    card.BorderSizePixel = 0
-    card.ZIndex = 101
-    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 20)
-    local st = Instance.new("UIStroke", card)
-    st.Color = Color3.fromRGB(255,255,255); st.Transparency = 0.8; st.Thickness = 1
-    local glow = Instance.new("UIStroke", card)
-    glow.Color = Config.aim_color; glow.Transparency = 0.4; glow.Thickness = 2
+    local title = Instance.new("TextLabel", backdrop)
+    title.AnchorPoint = Vector2.new(0.5, 0.5)
+    title.Position = UDim2.new(0.5, 0, 0.5, 0)
+    title.Size = UDim2.new(0, 600, 0, 80)
+    title.BackgroundTransparency = 1
+    title.Text = T("welcome_title")
+    title.Font = FB
+    title.TextSize = 32
+    title.TextColor3 = Color3.new(1, 1, 1)
+    title.TextStrokeTransparency = 0.4
+    title.TextXAlignment = Enum.TextXAlignment.Center
+    title.ZIndex = 101
 
-    local cardScale = Instance.new("UIScale", card)
-    cardScale.Scale = 0.92
-
-    local badge = Instance.new("Frame", card)
-    badge.Size = UDim2.new(0, 44, 0, 44)
-    badge.Position = UDim2.new(0, 20, 0.5, -22)
-    badge.BackgroundColor3 = Config.aim_color
-    badge.BorderSizePixel = 0
-    badge.ZIndex = 102
-    Instance.new("UICorner", badge).CornerRadius = UDim.new(0, 12)
-    local badgeLbl = Instance.new("TextLabel", badge)
-    badgeLbl.Size = UDim2.new(1,0,1,0); badgeLbl.BackgroundTransparency = 1
-    badgeLbl.Text = "sAs"; badgeLbl.Font = FB; badgeLbl.TextSize = 13
-    badgeLbl.TextColor3 = Color3.new(1,1,1); badgeLbl.ZIndex = 103
-
-    local title = Instance.new("TextLabel", card)
-    title.Size = UDim2.new(1,-90,0,26); title.Position = UDim2.new(0,80,0,26)
-    title.BackgroundTransparency = 1; title.Text = T("welcome_title")
-    title.Font = FB; title.TextSize = 16; title.TextColor3 = Color3.fromRGB(245,247,250)
-    title.TextXAlignment = Enum.TextXAlignment.Left; title.ZIndex = 102
-
-    local sub = Instance.new("TextLabel", card)
-    sub.Size = UDim2.new(1,-90,0,18); sub.Position = UDim2.new(0,80,0,54)
-    sub.BackgroundTransparency = 1; sub.Text = T("welcome_sub")
-    sub.Font = FNM; sub.TextSize = 11; sub.TextColor3 = Color3.fromRGB(154,164,178)
-    sub.TextXAlignment = Enum.TextXAlignment.Left; sub.ZIndex = 102
-
-    local pb = Instance.new("Frame", card)
-    pb.Size = UDim2.new(1,-40,0,4); pb.Position = UDim2.new(0,20,1,-26)
-    pb.BackgroundColor3 = Color3.fromRGB(255,255,255); pb.BackgroundTransparency = 0.85
-    pb.BorderSizePixel = 0; pb.ZIndex = 102
-    Instance.new("UICorner", pb).CornerRadius = UDim.new(1,0)
-    local prog = Instance.new("Frame", pb)
-    prog.Size = UDim2.new(0,0,1,0); prog.BackgroundColor3 = Config.aim_color
-    prog.BorderSizePixel = 0; prog.ZIndex = 103
-    Instance.new("UICorner", prog).CornerRadius = UDim.new(1,0)
-
-    TS:Create(cardScale, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-        {Scale = 1.0}):Play()
-    TS:Create(prog, TweenInfo.new(2.8), {Size = UDim2.new(1,0,1,0)}):Play()
+    local sub = Instance.new("TextLabel", backdrop)
+    sub.AnchorPoint = Vector2.new(0.5, 0.5)
+    sub.Position = UDim2.new(0.5, 0, 0.5, 50)
+    sub.Size = UDim2.new(0, 600, 0, 30)
+    sub.BackgroundTransparency = 1
+    sub.Text = T("welcome_sub")
+    sub.Font = FNM
+    sub.TextSize = 14
+    sub.TextColor3 = Color3.fromRGB(180, 180, 200)
+    sub.ZIndex = 101
 
     local closed = false
     local function close()
         if closed then return end
         closed = true
+        TS:Create(title, TweenInfo.new(0.5), {TextTransparency = 1}):Play()
+        TS:Create(sub, TweenInfo.new(0.5), {TextTransparency = 1}):Play()
         TS:Create(backdrop, TweenInfo.new(0.5), {BackgroundTransparency = 1}):Play()
-        TS:Create(card, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play()
-        TS:Create(cardScale, TweenInfo.new(0.4), {Scale = 0.92}):Play()
-        for _,ch in ipairs(card:GetDescendants()) do
-            if ch:IsA("TextLabel") then
-                TS:Create(ch, TweenInfo.new(0.3), {TextTransparency = 1}):Play()
-            end
-        end
-        task.delay(0.55, function() gui:Destroy() end)
+        task.delay(0.6, function() gui:Destroy() end)
     end
     backdrop.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or
@@ -353,6 +318,20 @@ local function showWelcome()
     task.delay(3.0, close)
 end
 showWelcome()
+local ThemeObjects = {
+    MainFrames = {},
+    Cards = {},
+    Strokes = {},
+    Corners = {},
+    Texts = {},
+    Accents = {},
+}
+
+local function reg(list, inst)
+    table.insert(list, inst)
+    return inst
+end
+
 local hudGui = Instance.new("ScreenGui")
 hudGui.Name = "sAs_pop_HUD"
 hudGui.ResetOnSpawn = false
@@ -437,7 +416,6 @@ task.spawn(function()
         pingLbl.Text = tostring(ms) .. " ms"
     end
 end)
-
 local menuGui = Instance.new("ScreenGui")
 menuGui.Name = "sAs_pop_Menu"
 menuGui.ResetOnSpawn = false
@@ -451,9 +429,13 @@ main.BackgroundColor3 = Color3.fromRGB(14,16,22)
 main.BackgroundTransparency = 0.45
 main.BorderSizePixel = 0
 main.ClipsDescendants = true
-Instance.new("UICorner", main).CornerRadius = UDim.new(0,16)
+reg(ThemeObjects.MainFrames, main)
+local mainCorner = Instance.new("UICorner", main)
+mainCorner.CornerRadius = UDim.new(0,16)
+reg(ThemeObjects.Corners, mainCorner)
 local mainSt = Instance.new("UIStroke", main)
 mainSt.Color = Color3.fromRGB(255,255,255); mainSt.Transparency = 0.85; mainSt.Thickness = 1
+reg(ThemeObjects.Strokes, mainSt)
 
 local menuVisible = true
 hud.MouseButton1Click:Connect(function()
@@ -461,12 +443,16 @@ hud.MouseButton1Click:Connect(function()
     main.Visible = menuVisible
     dot.BackgroundColor3 = menuVisible and Config.aim_color or Color3.fromRGB(120,120,130)
 end)
+
 local sidebar = Instance.new("Frame", main)
 sidebar.Size = UDim2.new(0, 190, 1, 0)
 sidebar.BackgroundColor3 = Color3.fromRGB(255,255,255)
 sidebar.BackgroundTransparency = 0.98
 sidebar.BorderSizePixel = 0
-Instance.new("UICorner", sidebar).CornerRadius = UDim.new(0,16)
+reg(ThemeObjects.MainFrames, sidebar)
+local sideCorner = Instance.new("UICorner", sidebar)
+sideCorner.CornerRadius = UDim.new(0,16)
+reg(ThemeObjects.Corners, sideCorner)
 
 local brand = Instance.new("Frame", sidebar)
 brand.Size = UDim2.new(1,-20,0,54); brand.Position = UDim2.new(0,10,0,10)
@@ -474,12 +460,14 @@ brand.BackgroundTransparency = 1
 local bd = Instance.new("Frame", brand)
 bd.Size = UDim2.new(0,30,0,30); bd.Position = UDim2.new(0,0,0.5,-15)
 bd.BackgroundColor3 = Config.aim_color; bd.BorderSizePixel = 0
+reg(ThemeObjects.Accents, bd)
 Instance.new("UICorner", bd).CornerRadius = UDim.new(0,9)
 local bl = Instance.new("TextLabel", brand)
 bl.Size = UDim2.new(1,-40,1,0); bl.Position = UDim2.new(0,40,0,0)
 bl.BackgroundTransparency = 1; bl.Text = "sAs_pop"
 bl.Font = FB; bl.TextSize = 14; bl.TextColor3 = Color3.fromRGB(245,247,250)
 bl.TextXAlignment = Enum.TextXAlignment.Left
+reg(ThemeObjects.Texts, bl)
 
 local nav = Instance.new("Frame", sidebar)
 nav.Size = UDim2.new(1,-16,1,-80); nav.Position = UDim2.new(0,8,0,70)
@@ -554,7 +542,10 @@ local function makeToggle(parent, key, labelKey)
     card.BackgroundColor3 = Color3.fromRGB(255,255,255)
     card.BackgroundTransparency = 0.96
     card.BorderSizePixel = 0
-    Instance.new("UICorner", card).CornerRadius = UDim.new(0,8)
+    reg(ThemeObjects.Cards, card)
+    local c = Instance.new("UICorner", card)
+    c.CornerRadius = UDim.new(0,8)
+    reg(ThemeObjects.Corners, c)
 
     local lbl = Instance.new("TextLabel", card)
     lbl.Size = UDim2.new(1,-60,1,0); lbl.Position = UDim2.new(0,12,0,0)
@@ -591,12 +582,13 @@ local function makeToggle(parent, key, labelKey)
     return card
 end
 
-local function makeSlider(parent, key, labelKey, min, max, step)
+local function makeSlider(parent, key, labelKey, min, max, step, cb)
     local card = Instance.new("Frame", parent)
     card.Size = UDim2.new(1,0,0,54)
     card.BackgroundColor3 = Color3.fromRGB(255,255,255)
     card.BackgroundTransparency = 0.96
     card.BorderSizePixel = 0
+    reg(ThemeObjects.Cards, card)
     Instance.new("UICorner", card).CornerRadius = UDim.new(0,8)
 
     local lbl = Instance.new("TextLabel", card)
@@ -637,6 +629,7 @@ local function makeSlider(parent, key, labelKey, min, max, step)
         fill.Size = UDim2.new((v-min)/(max-min),0,1,0)
         valLbl.Text = tostring(v)
         updateConfig("slider", key, v)
+        if cb then cb(v) end
     end
 
     bar.InputBegan:Connect(function(input)
@@ -667,6 +660,7 @@ local function makeColor(parent, key, labelKey)
     card.BackgroundColor3 = Color3.fromRGB(255,255,255)
     card.BackgroundTransparency = 0.96
     card.BorderSizePixel = 0
+    reg(ThemeObjects.Cards, card)
     Instance.new("UICorner", card).CornerRadius = UDim.new(0,8)
     local lbl = Instance.new("TextLabel", card)
     lbl.Size = UDim2.new(1,-60,1,0); lbl.Position = UDim2.new(0,12,0,0)
@@ -708,16 +702,40 @@ local function makeColor(parent, key, labelKey)
     end)
     return card
 end
+local function ApplyMenuStyle(styleName)
+    local stylePresets = {
+        glass   = { alpha = 0.45, corner = 16, strokeTransp = 0.85 },
+        dark    = { alpha = 0.15, corner = 12, strokeTransp = 0.65 },
+        light   = { alpha = 0.25, corner = 18, strokeTransp = 0.9 },
+        midnight= { alpha = 0.55, corner = 20, strokeTransp = 0.75 },
+    }
+    local p = stylePresets[styleName] or stylePresets.glass
+    for _,f in ipairs(ThemeObjects.MainFrames) do
+        TS:Create(f, TweenInfo.new(0.3), {BackgroundTransparency = p.alpha}):Play()
+    end
+    for _,c in ipairs(ThemeObjects.Cards) do
+        TS:Create(c, TweenInfo.new(0.3), {BackgroundTransparency = p.alpha + 0.1}):Play()
+    end
+    for _,s in ipairs(ThemeObjects.Strokes) do
+        TS:Create(s, TweenInfo.new(0.3), {Transparency = p.strokeTransp}):Play()
+    end
+    for _,c in ipairs(ThemeObjects.Corners) do
+        TS:Create(c, TweenInfo.new(0.3), {CornerRadius = UDim.new(0, p.corner)}):Play()
+    end
+end
+
 Section(pages.main, "profile")
 local profileCard = Instance.new("Frame", pages.main)
 profileCard.Size = UDim2.new(1,0,0,60)
 profileCard.BackgroundColor3 = Color3.fromRGB(255,255,255)
 profileCard.BackgroundTransparency = 0.96
 profileCard.BorderSizePixel = 0
+reg(ThemeObjects.Cards, profileCard)
 Instance.new("UICorner", profileCard).CornerRadius = UDim.new(0,8)
 local avatar = Instance.new("Frame", profileCard)
 avatar.Size = UDim2.new(0,44,0,44); avatar.Position = UDim2.new(0,8,0.5,-22)
 avatar.BackgroundColor3 = Config.aim_color; avatar.BorderSizePixel = 0
+reg(ThemeObjects.Accents, avatar)
 Instance.new("UICorner", avatar).CornerRadius = UDim.new(1,0)
 local avatarLbl = Instance.new("TextLabel", avatar)
 avatarLbl.Size = UDim2.new(1,0,1,0); avatarLbl.BackgroundTransparency = 1
@@ -729,6 +747,7 @@ nameLbl.BackgroundTransparency = 1; nameLbl.Text = "sastpopt"
 nameLbl.Font = FB; nameLbl.TextSize = 13
 nameLbl.TextColor3 = Color3.fromRGB(245,247,250)
 nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+reg(ThemeObjects.Texts, nameLbl)
 local statusLbl = Instance.new("TextLabel", profileCard)
 statusLbl.Size = UDim2.new(1,-70,0,16); statusLbl.Position = UDim2.new(0,60,0,32)
 statusLbl.BackgroundTransparency = 1; statusLbl.Text = T("status")
@@ -747,6 +766,7 @@ panicBtn.Text = T("panic")
 panicBtn.Font = FNM; panicBtn.TextSize = 12
 panicBtn.TextColor3 = Color3.fromRGB(245,247,250)
 panicBtn.AutoButtonColor = false
+reg(ThemeObjects.Cards, panicBtn)
 Instance.new("UICorner", panicBtn).CornerRadius = UDim.new(0,8)
 bindText(panicBtn, "panic")
 panicBtn.MouseButton1Click:Connect(function()
@@ -765,6 +785,7 @@ resetBtn.Text = T("reset")
 resetBtn.Font = FNM; resetBtn.TextSize = 12
 resetBtn.TextColor3 = Color3.fromRGB(245,247,250)
 resetBtn.AutoButtonColor = false
+reg(ThemeObjects.Cards, resetBtn)
 Instance.new("UICorner", resetBtn).CornerRadius = UDim.new(0,8)
 bindText(resetBtn, "reset")
 resetBtn.MouseButton1Click:Connect(function()
@@ -804,6 +825,8 @@ makeToggle(pages.visuals, "chams_pulse", "chams_pulse")
 makeSlider(pages.visuals, "chams_pulse_speed", "chams_pulse_speed", 0.2, 5, 0.1)
 makeColor(pages.visuals, "chams_color", "chams_color")
 makeColor(pages.visuals, "chams_outline_color", "chams_outline_color")
+makeColor(pages.visuals, "chams_monster_color", "chams_monster_color")
+makeColor(pages.visuals, "chams_monster_outline_color", "chams_monster_outline_color")
 
 Section(pages.visuals, "section_fx")
 makeToggle(pages.visuals, "fx_enabled", "fx_enabled")
@@ -969,375 +992,3 @@ bindText(enBtn, "lang_en")
 enBtn.MouseButton1Click:Connect(function() updateConfig("lang","language","EN") end)
 
 switchTab("visuals")
-local monsters, loot, sellers = {}, {}, {}
-local activeChams = {}
-local origLighting = { Ambient = L.Ambient, Brightness = L.Brightness }
-local espCache = {}
-
-local function isAlive(m)
-    local h = m:FindFirstChildOfClass("Humanoid")
-    return h and h.Health > 0
-end
-local function isMob(o)
-    if not o or not o:IsA("Model") or o == LP.Character or P:GetPlayerFromCharacter(o) then return false end
-    local n = string.lower(o.Name)
-    if o:FindFirstChildOfClass("Humanoid") then return true end
-    if string.find(n,"monster") or string.find(n,"bacteria") or string.find(n,"hound") then return true end
-    return false
-end
-local function isLoot(o)
-    if not o or not o:IsA("BasePart") then return false end
-    local n = string.lower(o.Name)
-    return string.find(n,"gold") or string.find(n,"item") or string.find(n,"key")
-end
-local function isSeller(o)
-    if not o or not o:IsA("Model") then return false end
-    local n = string.lower(o.Name)
-    for _,k in ipairs({"seller","shop","trader","vendor","merchant","npc","armory","store","market","buy"}) do
-        if string.find(n,k) then return true end
-    end
-    return false
-end
-
-task.spawn(function()
-    while task.wait(1.5) do
-        local m,l,s = {},{},{}
-        local function scan(f)
-            for _,o in ipairs(f:GetChildren()) do
-                if isMob(o) and isAlive(o) then
-                    local p = o:FindFirstChild("Head") or o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildOfClass("BasePart")
-                    if p then table.insert(m,{M=o,P=p}) end
-                elseif isLoot(o) then table.insert(l,o)
-                elseif isSeller(o) then table.insert(s,o)
-                elseif (o:IsA("Folder") or o:IsA("Model")) and o ~= LP.Character then scan(o) end
-            end
-        end
-        scan(Workspace)
-        monsters, loot, sellers = m,l,s
-    end
-end)
-
-local function removeESP(o)
-    local d = espCache[o]
-    if d then
-        if d.gui and d.gui.Parent then d.gui:Destroy() end
-        espCache[o] = nil
-    end
-end
-
-local function makeESP(model, root)
-    local gui = Instance.new("BillboardGui")
-    gui.Name = "sAs_ESP"
-    gui.AlwaysOnTop = true
-    gui.StudsOffset = Vector3.new(0, 2.2, 0)
-    gui.Size = UDim2.new(0, 120, 0, 34)
-    gui.Adornee = root
-    gui.Parent = GUIPARENT
-
-    local box = Instance.new("Frame", gui)
-    box.BackgroundTransparency = 1
-    box.BorderSizePixel = 0
-    box.Size = UDim2.new(1, 0, 1, 0)
-
-    local boxStroke = Instance.new("UIStroke", box)
-    boxStroke.Thickness = 1.5
-    boxStroke.Color = Config.esp_box_color
-    boxStroke.Transparency = 1 - Config.esp_opacity
-    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 4)
-
-    local name = Instance.new("TextLabel", gui)
-    name.BackgroundTransparency = 1
-    name.Size = UDim2.new(1, 0, 0, 12)
-    name.Position = UDim2.new(0, 0, 0, -14)
-    name.Font = FB; name.TextSize = 11
-    name.TextColor3 = Config.esp_name_color
-    name.TextStrokeTransparency = 0.4
-    name.Text = ""
-
-    local dist = Instance.new("TextLabel", gui)
-    dist.BackgroundTransparency = 1
-    dist.Size = UDim2.new(1, 0, 0, 12)
-    dist.Position = UDim2.new(0, 0, 1, 0)
-    dist.Font = FNM; dist.TextSize = 10
-    dist.TextColor3 = Color3.fromRGB(200,200,200)
-    dist.Text = ""
-
-    local hpBg = Instance.new("Frame", gui)
-    hpBg.BackgroundColor3 = Config.esp_hp_bg
-    hpBg.BorderSizePixel = 0
-    hpBg.Size = UDim2.new(1, 0, 0, 3)
-    hpBg.Position = UDim2.new(0, 0, 1, 12)
-    Instance.new("UICorner", hpBg).CornerRadius = UDim.new(1, 0)
-
-    local hpFill = Instance.new("Frame", hpBg)
-    hpFill.BackgroundColor3 = Config.esp_hp_color
-    hpFill.BorderSizePixel = 0
-    hpFill.Size = UDim2.new(1, 0, 1, 0)
-    Instance.new("UICorner", hpFill).CornerRadius = UDim.new(1, 0)
-
-    local glow = Instance.new("UIStroke", gui)
-    glow.Color = Config.esp_glow_color
-    glow.Thickness = 1
-    glow.Transparency = Config.esp_glow and (1 - Config.esp_glow_int/100) or 1
-    glow.Enabled = Config.esp_glow
-
-    espCache[model] = {
-        gui = gui, box = box, boxStroke = boxStroke,
-        name = name, dist = dist, hpBg = hpBg, hpFill = hpFill, glow = glow,
-    }
-end
-
-local function updateESP(d, model, distToLP)
-    local humanoid = model:FindFirstChildOfClass("Humanoid")
-    local hp = humanoid and (humanoid.Health / math.max(humanoid.MaxHealth, 1)) or 0
-
-    d.name.Text = model.Name
-    d.dist.Text = string.format("[%dm]", math.floor(distToLP))
-    d.hpFill.Size = UDim2.new(hp, 0, 1, 0)
-    d.hpFill.BackgroundColor3 = (hp > 0.5) and Color3.fromRGB(0,255,100)
-        or (hp > 0.25 and Color3.fromRGB(255,200,0) or Color3.fromRGB(255,50,50))
-
-    d.boxStroke.Color = Config.esp_box_color
-    d.boxStroke.Transparency = 1 - Config.esp_opacity
-    d.name.TextColor3 = Config.esp_name_color
-    d.glow.Enabled = Config.esp_glow
-    d.glow.Color = Config.esp_glow_color
-    d.glow.Transparency = Config.esp_glow and (1 - Config.esp_glow_int/100) or 1
-    d.name.Visible = Config.esp_show_name
-    d.dist.Visible = Config.esp_show_dist
-    d.hpBg.Visible = Config.esp_show_hp
-end
-
-task.spawn(function()
-    while task.wait(0.15) do
-        local lpRoot = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-        if lpRoot and Config.p_esp then
-            for _, plr in ipairs(P:GetPlayers()) do
-                if plr ~= LP and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
-                    local root = plr.Character.HumanoidRootPart
-                    local dist = (root.Position - lpRoot.Position).Magnitude
-                    if dist <= Config.esp_max_dist then
-                        if not espCache[plr.Character] then
-                            makeESP(plr.Character, root)
-                        end
-                        updateESP(espCache[plr.Character], plr.Character, dist)
-                    else
-                        removeESP(plr.Character)
-                    end
-                end
-            end
-        else
-            for m in pairs(espCache) do removeESP(m) end
-        end
-
-        if lpRoot and Config.m_esp then
-            for _, d in ipairs(monsters) do
-                if d.M and d.M.Parent and isAlive(d.M) then
-                    local dist = (d.P.Position - lpRoot.Position).Magnitude
-                    if dist <= Config.m_dist then
-                        if not espCache[d.M] then makeESP(d.M, d.P) end
-                        updateESP(espCache[d.M], d.M, dist)
-                    end
-                end
-            end
-        end
-    end
-end)
-
-local function makeChams(model)
-    local hl = Instance.new("Highlight")
-    hl.Name = "sAs_Chams"
-    hl.Adornee = model
-    hl.FillColor = Config.chams_color
-    hl.FillTransparency = Config.chams_opacity
-    hl.OutlineColor = Config.chams_outline and Config.chams_outline_color or Color3.new(0,0,0)
-    hl.OutlineTransparency = Config.chams_outline and 0 or 1
-    hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-    hl.Parent = GUIPARENT
-    activeChams[model] = hl
-end
-
-local function removeChams(model)
-    local hl = activeChams[model]
-    if hl then hl:Destroy(); activeChams[model] = nil end
-end
-
-task.spawn(function()
-    while task.wait(0.2) do
-        if Config.chams then
-            for _, plr in ipairs(P:GetPlayers()) do
-                if plr ~= LP and plr.Character and Config.chams_players then
-                    if not activeChams[plr.Character] then makeChams(plr.Character) end
-                    local hl = activeChams[plr.Character]
-                    if hl then
-                        hl.FillColor = Config.chams_color
-                        hl.FillTransparency = Config.chams_opacity
-                        hl.OutlineColor = Config.chams_outline and Config.chams_outline_color or Color3.new(0,0,0)
-                        hl.OutlineTransparency = Config.chams_outline and 0 or 1
-                    end
-                end
-            end
-            if Config.chams_monsters then
-                for _, d in ipairs(monsters) do
-                    if d.M and d.M.Parent and isAlive(d.M) then
-                        if not activeChams[d.M] then makeChams(d.M) end
-                        local hl = activeChams[d.M]
-                        if hl then
-                            hl.FillColor = Config.chams_color
-                            hl.FillTransparency = Config.chams_opacity
-                            hl.OutlineColor = Config.chams_outline and Config.chams_outline_color or Color3.new(0,0,0)
-                            hl.OutlineTransparency = Config.chams_outline and 0 or 1
-                        end
-                    end
-                end
-            end
-        else
-            for m in pairs(activeChams) do removeChams(m) end
-        end
-    end
-end)
-
-RS.RenderStepped:Connect(function(dt)
-    if Config.chams and Config.chams_pulse then
-        local pulse = 0.5 + 0.5 * math.sin(tick() * Config.chams_pulse_speed * 2)
-        for model, hl in pairs(activeChams) do
-            if hl and hl.Parent then
-                hl.OutlineTransparency = Config.chams_outline and (1 - pulse * 0.6) or 1
-                hl.FillTransparency = Config.chams_opacity - 0.1 * pulse
-            end
-        end
-    end
-
-    if Config.aim then
-        local ctr = Vector2.new(CAM.ViewportSize.X*0.5, CAM.ViewportSize.Y*0.5)
-        local best, bestD = nil, Config.aim_fov
-        for _, d in ipairs(monsters) do
-            if d.P and d.P.Parent and isAlive(d.M) then
-                local sp, on = CAM:WorldToViewportPoint(d.P.Position)
-                if on then
-                    local md = (Vector2.new(sp.X,sp.Y) - ctr).Magnitude
-                    if md < bestD then bestD = md; best = d.P end
-                end
-            end
-        end
-        if best then
-            local target = CFrame.new(CAM.CFrame.Position, best.Position)
-            CAM.CFrame = CAM.CFrame:Lerp(target, math.clamp(dt * (60/math.max(Config.aim_smooth,1)), 0, 1))
-        end
-    end
-
-    local char = LP.Character
-    if char then
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then hum.WalkSpeed = Config.speedhack and Config.speed or 16 end
-        local root = char:FindFirstChild("HumanoidRootPart")
-        if root and Config.noclip then
-            for _,p in ipairs(char:GetDescendants()) do
-                if p:IsA("BasePart") then p.CanCollide = false end
-            end
-        end
-    end
-
-    if math.abs(CAM.FieldOfView - Config.fov) > 0.1 then CAM.FieldOfView = Config.fov end
-
-    if Config.fullbright then
-        L.Ambient = Color3.fromRGB(255,255,255); L.Brightness = 2
-    else
-        L.Ambient = origLighting.Ambient; L.Brightness = origLighting.Brightness
-    end
-end)
-
-RS.Heartbeat:Connect(function()
-    if Config.nofog then
-        L.FogStart = 0; L.FogEnd = 100000
-    end
-end)
-
-local function spawnTracer(fromPos, toPos)
-    if not Config.tracers then return end
-    local p = Instance.new("Part")
-    p.Anchored = true; p.CanCollide = false
-    p.Material = Enum.Material.Neon
-    p.Color = Config.tracers_color
-    p.Transparency = 0.2
-    local dist = (toPos - fromPos).Magnitude
-    p.Size = Vector3.new(Config.tracers_width/20, Config.tracers_width/20, dist)
-    p.CFrame = CFrame.new(fromPos, toPos) * CFrame.new(0,0,-dist/2)
-    p.Parent = Workspace
-    task.delay(Config.tracers_life, function()
-        if p and p.Parent then p:Destroy() end
-    end)
-end
-
-UIS.InputBegan:Connect(function(input, processed)
-    if processed then return end
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        if Config.tracers then
-            local char = LP.Character
-            local root = char and char:FindFirstChild("HumanoidRootPart")
-            if root then
-                local target = nil
-                local ctr = Vector2.new(CAM.ViewportSize.X*0.5, CAM.ViewportSize.Y*0.5)
-                local bestD = Config.tracker_radius
-                for _, d in ipairs(monsters) do
-                    if d.P and d.P.Parent then
-                        local sp, on = CAM:WorldToViewportPoint(d.P.Position)
-                        if on then
-                            local md = (Vector2.new(sp.X,sp.Y) - ctr).Magnitude
-                            if md < bestD then bestD = md; target = d.P.Position end
-                        end
-                    end
-                end
-                spawnTracer(root.Position, target or (root.Position + CAM.CFrame.LookVector*100))
-            end
-        end
-    end
-end)
-
-local fxParts = {}
-local function stopFx()
-    for _,p in ipairs(fxParts) do if p and p.Parent then p:Destroy() end end
-    fxParts = {}
-end
-local function startFx()
-    stopFx()
-    if not Config.fx_enabled then return end
-    local char = LP.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if not root then return end
-    for i = 1, Config.fx_count do
-        local p = Instance.new("Part")
-        p.Shape = Enum.PartType.Ball
-        p.Size = Vector3.new(Config.fx_size/10, Config.fx_size/10, Config.fx_size/10)
-        p.Material = Enum.Material.Neon
-        p.Color = Config.fx_color
-        p.Transparency = 0.4
-        p.CanCollide = false; p.Anchored = true
-        p.Parent = Workspace
-        table.insert(fxParts, p)
-    end
-end
-
-task.spawn(function()
-    while task.wait(0.05) do
-        if Config.fx_enabled and #fxParts > 0 then
-            local char = LP.Character
-            local root = char and char:FindFirstChild("HumanoidRootPart")
-            if root then
-                for i,p in ipairs(fxParts) do
-                    if p and p.Parent then
-                        local angle = tick() * Config.fx_speed + i
-                        local r = 3 + math.sin(angle*0.5) * 2
-                        p.Position = root.Position + Vector3.new(math.cos(angle)*r, math.sin(angle*0.7)*2, math.sin(angle)*r)
-                        p.Color = Config.fx_color
-                    end
-                end
-            end
-        end
-    end
-end)
-
-onChange("fx_enabled", function(v) if v then startFx() else stopFx() end end)
-onChange("fx_count", function() if Config.fx_enabled then startFx() end end)
-onChange("fx_size", function() if Config.fx_enabled then startFx() end end)
-onChange("fx_color", function() for _,p in ipairs(fxParts) do if p and p.Parent then p.Color = Config.fx_color end end end)
