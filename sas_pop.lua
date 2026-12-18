@@ -1,12 +1,21 @@
-local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
+local Players          = game:GetService("Players")
+local RunService       = game:GetService("RunService")
+local Lighting         = game:GetService("Lighting")
+local Workspace        = game:GetService("Workspace")
+local TweenService     = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
-local CoreGui = game:GetService("CoreGui")
+local CoreGui          = game:GetService("CoreGui")
+local HttpService      = game:GetService("HttpService")
 
-local LP = Players.LocalPlayer
-local TS = TweenService
+local LP  = Players.LocalPlayer
+local P   = Players
+local CAM = Workspace.CurrentCamera
+local L   = Lighting
+local RS  = RunService
+local TS  = TweenService
 local UIS = UserInputService
+local FB  = Enum.Font.GothamBold
+local FNM = Enum.Font.GothamMedium
 
 local function GetGuiParent()
     local ok, cg = pcall(function() return CoreGui end)
@@ -15,580 +24,875 @@ local function GetGuiParent()
 end
 local GUIPARENT = GetGuiParent()
 
-local Hooks = {
-    onToggle = function(id, value) end,
-    onSlider = function(id, value) end,
-    onTheme = function(theme, accent) end,
-    onLang = function(code) end,
-    onAction = function(tab) end,
+local hasFS = (typeof(writefile) == "function") and (typeof(readfile) == "function")
+local SAVE_FILE = "sAs_pop_config.json"
+
+local AppConfig = {
+    speedhack=false, speed=22, noclip=false,
+    fov=90, fullbright=false, nofog=true,
+    aim=false, aim_fov=90, aim_smooth=5, aim_circle=true,
+    aim_color=Color3.fromRGB(124,92,255),
+    tracker=false, tracker_mode="legit", tracker_speed=50,
+    tracker_radius=80, tracker_line=false,
+    tracker_line_color=Color3.fromRGB(34,211,238),
+    tracers=false, tracers_color=Color3.fromRGB(34,211,238),
+    tracers_rainbow=false, tracers_style="glow",
+    tracers_life=2.0, tracers_width=2, tracers_hitmarker=true,
+    p_esp=false, p_color=Color3.fromRGB(0,170,255),
+    p_hidden=Color3.fromRGB(255,50,50), p_dist=500,
+    p_hp=true, p_glow=true, p_glow_intensity=60,
+    m_esp=false, m_color=Color3.fromRGB(0,255,120),
+    m_dist=500, m_hp=true,
+    l_esp=false, l_dist=500,
+    s_esp=false, s_color=Color3.fromRGB(0,255,120), s_dist=500,
+    boxes_esp=false, boxes_color=Color3.fromRGB(245,158,11),
+    waypoints=false,
+    chams=false, chams_players=true, chams_monsters=true,
+    chams_range=500,
+    chams_vis=Color3.fromRGB(0,150,255), chams_hid=Color3.fromRGB(255,50,50),
+    chams_transp=0.5, chams_outline=true,
+    fx_enabled=false, fx_mode="sparks",
+    fx_show="menu", fx_count=45, fx_size=3,
+    fx_glow=50, fx_direction="bottomToTop",
+    fx_spawn_area=80, fx_speed=1.0, fx_turbulence=30,
+    fx_color_sync=true, fx_color=Color3.fromRGB(124,92,255),
+    fx_random=false,
+    vignette=false, vignette_color=Color3.fromRGB(0,0,0),
+    vignette_intensity=50,
+    ripple=false, parallax=false,
+    glass_alpha=0.45, glass_blur=24, corner_radius=16,
+    menu_scale=1.0, theme="glass", accent="purple",
+    language="RU", hud_visible=true,
+    _loaded=false,
 }
 
-local State = {
-    Lang = "RU",
-    Theme = "purple",
-    AccentName = "purple",
-    Corner = 18,
-    MenuVisible = false,
-}
+local DEFAULTS = {}
+for k,v in pairs(AppConfig) do DEFAULTS[k] = v end
 local LOC = {
     RU = {
-        title = "sAs_pop",
-        choose = "Выберите язык",
-        sub = "sAs_pop · ULTIMATE v7",
-        ru = "Русский",
-        en = "English",
-        tabs = { main = "Главная", visuals = "Визуал", aim = "Аим", misc = "Прочее", configs = "Конфиги", settings = "Настройки" },
-        sections = { preview = "LIVE PREVIEW", toggles = "Переключатели", sliders = "Ползунки", themes = "Темы оформления", accent = "Акцентный цвет", corner = "Радиус скругления", lang = "Язык" },
-        rows = {
-            espPlayers = "ESP игроки", espMonsters = "ESP монстры", espLoot = "ESP лут",
-            chams = "Chams", chamsPlayers = "Chams игроки", chamsMonsters = "Chams монстры",
-            aim = "Включить аим", aimCircle = "Круг аима",
-            speed = "Скорость", fov = "FOV", smooth = "Плавность", size = "Размер ESP",
-            themeGlass = "Жидкое стекло", themePurple = "Тёмно-фиолетовый", themeDark = "Тёмный", themeLight = "Светлый",
-            previewHint = "Крути мышкой / пальцем",
-        },
+        title="Главная", visuals="Визуал", aim="Аим", misc="Прочее",
+        configs="Конфиги", settings="Настройки",
+        section_esp="ESP", section_chams="Chams", section_fx="Частицы",
+        section_screen="Экранные эффекты", section_aim="АИМ",
+        section_tracker="Авто-трекер", section_tracers="Трейсеры пуль",
+        section_move="Движение", section_configs="Менеджер конфигов",
+        section_appearance="Внешний вид", section_hud="HUD",
+        p_esp="ESP игроки", p_hp="HP-полоса (игроки)", p_glow="Свечение ESP",
+        p_glow_intensity="Интенсивность свечения", p_dist="Дистанция ESP",
+        m_esp="ESP монстры", m_hp="HP-полоса (монстры)",
+        m_dist="Дистанция монстров", l_esp="ESP лут", s_esp="ESP продавцы",
+        boxes_esp="ESP ящики", waypoints="Метки",
+        fullbright="FullBright", nofog="Убрать туман",
+        chams="Включить Chams", chams_players="Chams игроки",
+        chams_monsters="Chams монстры", chams_range="Дальность Chams",
+        chams_transp="Прозрачность", chams_outline="Обводка",
+        fx_enabled="Включить частицы", fx_count="Количество",
+        fx_size="Размер", fx_glow="Свечение", fx_speed="Скорость",
+        fx_turbulence="Турбулентность",
+        vignette="Виньетка", vignette_intensity="Интенсивность виньетки",
+        ripple="Touch Ripple", parallax="3D-параллакс",
+        aim="Включить аим", aim_fov="FOV аима", aim_smooth="Плавность",
+        aim_circle="Круг аима",
+        tracker="Авто-трекер цели", tracker_speed="Скорость сопровождения",
+        tracker_radius="Зона захвата (px)", tracker_line="Линия до цели",
+        tracers="Трейсеры пуль", tracers_rainbow="Радужный градиент",
+        tracers_life="Время жизни следа", tracers_width="Толщина линии",
+        tracers_hitmarker="Маркер попадания",
+        speedhack="Спидхак", speed="Скорость", noclip="NoClip",
+        fov="FOV камеры",
+        glass_alpha="Прозрачность фона", glass_blur="Сила размытия",
+        corner_radius="Скругление углов", menu_scale="Масштаб меню",
+        hud_visible="Показывать HUD",
+        panic="⛔ Panic Key · выгрузить всё",
+        reset="↺ Сбросить настройки",
+        profile="Профиль", quick="Быстрые действия",
+        status="Premium · активен",
+        save="Сохранить", export="Экспорт в буфер",
+        import="Импорт из буфера",
+        cfg_placeholder="Название конфига...",
+        welcome_title="Вас приветствует SusPop Studio",
+        welcome_sub="Интерфейс успешно загружен",
+        lang_ru="Русский", lang_en="English",
     },
     EN = {
-        title = "sAs_pop",
-        choose = "Choose language",
-        sub = "sAs_pop · ULTIMATE v7",
-        ru = "Русский",
-        en = "English",
-        tabs = { main = "Main", visuals = "Visuals", aim = "Aim", misc = "Misc", configs = "Configs", settings = "Settings" },
-        sections = { preview = "LIVE PREVIEW", toggles = "Toggles", sliders = "Sliders", themes = "Themes", accent = "Accent color", corner = "Corner radius", lang = "Language" },
-        rows = {
-            espPlayers = "ESP players", espMonsters = "ESP monsters", espLoot = "ESP loot",
-            chams = "Chams", chamsPlayers = "Chams players", chamsMonsters = "Chams monsters",
-            aim = "Enable aim", aimCircle = "Aim circle",
-            speed = "Speed", fov = "FOV", smooth = "Smoothness", size = "ESP size",
-            themeGlass = "Liquid Glass", themePurple = "Dark Purple", themeDark = "Dark", themeLight = "Light",
-            previewHint = "Drag with mouse / finger",
-        },
+        title="Main", visuals="Visuals", aim="Aim", misc="Misc",
+        configs="Configs", settings="Settings",
+        section_esp="ESP", section_chams="Chams", section_fx="Particles",
+        section_screen="Screen FX", section_aim="AIM",
+        section_tracker="Auto-Tracker", section_tracers="Bullet Tracers",
+        section_move="Movement", section_configs="Config Manager",
+        section_appearance="Appearance", section_hud="HUD",
+        p_esp="ESP players", p_hp="HP bar (players)", p_glow="ESP glow",
+        p_glow_intensity="Glow intensity", p_dist="ESP distance",
+        m_esp="ESP monsters", m_hp="HP bar (monsters)",
+        m_dist="Monster distance", l_esp="ESP loot", s_esp="ESP sellers",
+        boxes_esp="ESP boxes", waypoints="Waypoints",
+        fullbright="FullBright", nofog="Remove fog",
+        chams="Enable Chams", chams_players="Chams players",
+        chams_monsters="Chams monsters", chams_range="Chams range",
+        chams_transp="Transparency", chams_outline="Outline",
+        fx_enabled="Enable particles", fx_count="Count",
+        fx_size="Size", fx_glow="Glow", fx_speed="Speed",
+        fx_turbulence="Turbulence",
+        vignette="Vignette", vignette_intensity="Vignette intensity",
+        ripple="Touch Ripple", parallax="3D parallax",
+        aim="Enable aim", aim_fov="Aim FOV", aim_smooth="Smoothness",
+        aim_circle="Aim circle",
+        tracker="Auto-Tracker", tracker_speed="Tracking speed",
+        tracker_radius="Lock radius (px)", tracker_line="Target line",
+        tracers="Bullet tracers", tracers_rainbow="Rainbow gradient",
+        tracers_life="Tracer lifetime", tracers_width="Line width",
+        tracers_hitmarker="Hitmarker",
+        speedhack="Speedhack", speed="Speed", noclip="NoClip",
+        fov="Camera FOV",
+        glass_alpha="Background opacity", glass_blur="Blur strength",
+        corner_radius="Corner radius", menu_scale="Menu scale",
+        hud_visible="Show HUD",
+        panic="⛔ Panic Key · unload all",
+        reset="↺ Reset settings",
+        profile="Profile", quick="Quick actions",
+        status="Premium · active",
+        save="Save", export="Export to clipboard",
+        import="Import from clipboard",
+        cfg_placeholder="Config name...",
+        welcome_title="Welcome to SusPop Studio",
+        welcome_sub="Interface loaded successfully",
+        lang_ru="Русский", lang_en="English",
     },
 }
-
 local function T(key)
-    local lang = LOC[State.Lang] or LOC.RU
-    local cur = lang
-    for part in string.gmatch(key, "[^%.]+") do cur = cur and cur[part] end
-    if cur == nil then
-        cur = LOC.RU
-        for part in string.gmatch(key, "[^%.]+") do cur = cur and cur[part] end
-    end
-    return cur or key
-end
-local PALETTES = {
-    glass = {
-        bg = Color3.fromRGB(20, 24, 48), bgTrans = 0.35,
-        glass = Color3.fromRGB(255, 255, 255), glassTrans = 0.42,
-        card = Color3.fromRGB(255, 255, 255), cardTrans = 0.55,
-        border = Color3.fromRGB(255, 255, 255), borderTrans = 0.65,
-        text = Color3.fromRGB(245, 247, 255), muted = Color3.fromRGB(190, 200, 230),
-        accent = Color3.fromRGB(120, 200, 255), accent2 = Color3.fromRGB(80, 140, 255),
-    },
-    purple = {
-        bg = Color3.fromRGB(16, 12, 26), bgTrans = 0.08,
-        glass = Color3.fromRGB(22, 16, 36), glassTrans = 0.1,
-        card = Color3.fromRGB(26, 20, 42), cardTrans = 0.12,
-        border = Color3.fromRGB(157, 78, 221), borderTrans = 0.35,
-        text = Color3.fromRGB(242, 238, 252), muted = Color3.fromRGB(170, 160, 200),
-        accent = Color3.fromRGB(157, 78, 221), accent2 = Color3.fromRGB(92, 52, 220),
-    },
-    dark = {
-        bg = Color3.fromRGB(18, 18, 22), bgTrans = 0.06,
-        glass = Color3.fromRGB(24, 24, 30), glassTrans = 0.1,
-        card = Color3.fromRGB(28, 28, 34), cardTrans = 0.12,
-        border = Color3.fromRGB(90, 95, 110), borderTrans = 0.5,
-        text = Color3.fromRGB(245, 246, 250), muted = Color3.fromRGB(150, 155, 170),
-        accent = Color3.fromRGB(59, 130, 246), accent2 = Color3.fromRGB(30, 80, 200),
-    },
-    light = {
-        bg = Color3.fromRGB(242, 242, 247), bgTrans = 0.1,
-        glass = Color3.fromRGB(255, 255, 255), glassTrans = 0.25,
-        card = Color3.fromRGB(255, 255, 255), cardTrans = 0.35,
-        border = Color3.fromRGB(180, 170, 220), borderTrans = 0.6,
-        text = Color3.fromRGB(20, 20, 25), muted = Color3.fromRGB(90, 84, 120),
-        accent = Color3.fromRGB(124, 58, 237), accent2 = Color3.fromRGB(91, 33, 182),
-    },
-}
-
-local ACCENTS = {
-    purple = Color3.fromRGB(157, 78, 221),
-    blue   = Color3.fromRGB(59, 130, 246),
-    pink   = Color3.fromRGB(236, 72, 153),
-    teal   = Color3.fromRGB(20, 184, 166),
-    green  = Color3.fromRGB(34, 197, 94),
-    orange = Color3.fromRGB(249, 115, 22),
-}
-local ThemeRegistry = {
-    bg = {}, panels = {}, cards = {}, texts = {}, muted = {}, strokes = {}, accents = {}, accentFills = {}, corners = {},
-}
-
-local function reg(list, inst) table.insert(list, inst); return inst end
-
-local function new(class, props, parent)
-    local i = Instance.new(class)
-    for k, v in pairs(props or {}) do i[k] = v end
-    if parent then i.Parent = parent end
-    return i
+    local lang = LOC[AppConfig.language] or LOC.RU
+    return lang[key] or LOC.RU[key] or key
 end
 
-local function applyTheme()
-    local p = PALETTES[State.Theme] or PALETTES.purple
-    local acc = ACCENTS[State.AccentName] or p.accent
-    local ti = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-
-    for _, f in ipairs(ThemeRegistry.bg) do
-        TS:Create(f, ti, { BackgroundColor3 = p.bg, BackgroundTransparency = p.bgTrans }):Play()
+local langRefresh = {}
+local function bindText(label, key)
+    langRefresh[#langRefresh+1] = function()
+        label.Text = T(key)
     end
-    for _, f in ipairs(ThemeRegistry.panels) do
-        TS:Create(f, ti, { BackgroundColor3 = p.glass, BackgroundTransparency = p.glassTrans }):Play()
-    end
-    for _, f in ipairs(ThemeRegistry.cards) do
-        TS:Create(f, ti, { BackgroundColor3 = p.card, BackgroundTransparency = p.cardTrans }):Play()
-    end
-    for _, l in ipairs(ThemeRegistry.texts) do
-        TS:Create(l, ti, { TextColor3 = p.text }):Play()
-    end
-    for _, l in ipairs(ThemeRegistry.muted) do
-        TS:Create(l, ti, { TextColor3 = p.muted }):Play()
-    end
-    for _, s in ipairs(ThemeRegistry.strokes) do
-        TS:Create(s, ti, { Color = p.border, Transparency = p.borderTrans }):Play()
-    end
-    for _, f in ipairs(ThemeRegistry.accents) do
-        TS:Create(f, ti, { BackgroundColor3 = acc }):Play()
-    end
-    for _, s in ipairs(ThemeRegistry.accentFills) do
-        TS:Create(s, ti, { Color = acc }):Play()
-    end
-    for _, c in ipairs(ThemeRegistry.corners) do
-        TS:Create(c, ti, { CornerRadius = UDim.new(0, State.Corner) }):Play()
-    end
-    Hooks.onTheme(State.Theme, State.AccentName)
 end
-local function addCorner(parent, radius)
-    local c = new("UICorner", { CornerRadius = UDim.new(0, radius or State.Corner) }, parent)
-    reg(ThemeRegistry.corners, c)
-    return c
+local function refreshLang()
+    for _,f in ipairs(langRefresh) do pcall(f) end
 end
 
-local function addStroke(parent, color, trans, thick)
-    local s = new("UIStroke", { Color = color, Transparency = trans or 0.5, Thickness = thick or 1 }, parent)
-    reg(ThemeRegistry.strokes, s)
+local function ser(v)
+    if typeof(v) == "Color3" then return {__c=true,r=v.R,g=v.G,b=v.B} end
+    return v
+end
+local function deser(v)
+    if type(v) == "table" and v.__c then return Color3.new(v.r,v.g,v.b) end
+    return v
+end
+
+local function saveConfig()
+    if not hasFS then return end
+    pcall(function()
+        local data = {}
+        for k,v in pairs(AppConfig) do
+            if k:sub(1,1) ~= "_" then data[k] = ser(v) end
+        end
+        writefile(SAVE_FILE, HttpService:JSONEncode(data))
+    end)
+end
+
+local function loadConfig()
+    if not hasFS then return end
+    pcall(function()
+        if not isfile(SAVE_FILE) then return end
+        local data = HttpService:JSONDecode(readfile(SAVE_FILE))
+        for k,v in pairs(data) do
+            if AppConfig[k] ~= nil then AppConfig[k] = deser(v) end
+        end
+        AppConfig._loaded = true
+    end)
+end
+
+local function resetConfig()
+    for k,v in pairs(DEFAULTS) do
+        if k ~= "_loaded" then AppConfig[k] = v end
+    end
+    saveConfig()
+    refreshLang()
+end
+
+loadConfig()
+
+local listeners = {}
+local function onChange(key, fn)
+    listeners[#listeners+1] = {key=key, fn=fn}
+end
+local function updateConfig(section, key, value)
+    if AppConfig[key] == nil then return end
+    AppConfig[key] = value
+    saveConfig()
+    if key == "language" then refreshLang() end
+    for _,l in ipairs(listeners) do
+        if l.key == key or l.key == "*" then
+            pcall(l.fn, value)
+        end
+    end
+end
+local function showWelcome()
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "sAs_pop_Welcome"
+    gui.ResetOnSpawn = false
+    gui.DisplayOrder = 5000
+    gui.Parent = GUIPARENT
+
+    local card = Instance.new("Frame", gui)
+    card.Size = UDim2.new(0, 360, 0, 90)
+    card.Position = UDim2.new(0.5, -180, 0, -120)
+    card.BackgroundColor3 = Color3.fromRGB(14,16,22)
+    card.BackgroundTransparency = 0.4
+    card.BorderSizePixel = 0
+    card.ClipsDescendants = true
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0,18)
+    local st = Instance.new("UIStroke", card)
+    st.Color = Color3.fromRGB(255,255,255)
+    st.Transparency = 0.85
+    st.Thickness = 1
+    local glow = Instance.new("UIStroke", card)
+    glow.Color = AppConfig.aim_color
+    glow.Transparency = 0.6
+    glow.Thickness = 2
+
+    local icon = Instance.new("Frame", card)
+    icon.Size = UDim2.new(0,44,0,44)
+    icon.Position = UDim2.new(0,16,0.5,-22)
+    icon.BackgroundColor3 = AppConfig.aim_color
+    icon.BorderSizePixel = 0
+    Instance.new("UICorner", icon).CornerRadius = UDim.new(0,12)
+    local logo = Instance.new("TextLabel", icon)
+    logo.Size = UDim2.new(1,0,1,0)
+    logo.BackgroundTransparency = 1
+    logo.Text = "sAs"
+    logo.Font = FB
+    logo.TextSize = 13
+    logo.TextColor3 = Color3.new(1,1,1)
+
+    local title = Instance.new("TextLabel", card)
+    title.Size = UDim2.new(1,-80,0,22)
+    title.Position = UDim2.new(0,72,0,16)
+    title.BackgroundTransparency = 1
+    title.Text = T("welcome_title")
+    title.Font = FB
+    title.TextSize = 14
+    title.TextColor3 = Color3.fromRGB(245,247,250)
+    title.TextXAlignment = Enum.TextXAlignment.Left
+
+    local sub = Instance.new("TextLabel", card)
+    sub.Size = UDim2.new(1,-80,0,16)
+    sub.Position = UDim2.new(0,72,0,40)
+    sub.BackgroundTransparency = 1
+    sub.Text = T("welcome_sub")
+    sub.Font = FNM
+    sub.TextSize = 11
+    sub.TextColor3 = Color3.fromRGB(154,164,178)
+    sub.TextXAlignment = Enum.TextXAlignment.Left
+
+    local pb = Instance.new("Frame", card)
+    pb.Size = UDim2.new(1,0,0,2)
+    pb.Position = UDim2.new(0,0,1,-2)
+    pb.BackgroundColor3 = Color3.fromRGB(255,255,255)
+    pb.BackgroundTransparency = 0.85
+    pb.BorderSizePixel = 0
+    local prog = Instance.new("Frame", pb)
+    prog.Size = UDim2.new(1,0,1,0)
+    prog.BackgroundColor3 = AppConfig.aim_color
+    prog.BorderSizePixel = 0
+
+    TS:Create(card, TweenInfo.new(0.35,Enum.EasingStyle.Back,Enum.EasingDirection.Out),
+        {Position = UDim2.new(0.5,-180,0,70)}):Play()
+    TS:Create(prog, TweenInfo.new(3.5), {Size = UDim2.new(0,0,1,0)}):Play()
+
+    local closed = false
+    local function close()
+        if closed then return end
+        closed = true
+        TS:Create(card, TweenInfo.new(0.3), {
+            Position = UDim2.new(0.5,-180,0,-120),
+            BackgroundTransparency = 1
+        }):Play()
+        task.wait(0.32)
+        gui:Destroy()
+    end
+    card.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or
+           input.UserInputType == Enum.UserInputType.Touch then
+            close()
+        end
+    end)
+    task.delay(3.5, close)
+end
+showWelcome()
+local hudGui = Instance.new("ScreenGui")
+hudGui.Name = "sAs_pop_HUD"
+hudGui.ResetOnSpawn = false
+hudGui.DisplayOrder = 2000
+hudGui.Parent = GUIPARENT
+
+local hud = Instance.new("TextButton", hudGui)
+hud.Size = UDim2.new(0, 320, 0, 34)
+hud.Position = UDim2.new(0.5, -160, 0, 12)
+hud.BackgroundColor3 = Color3.fromRGB(14,16,22)
+hud.BackgroundTransparency = 0.4
+hud.BorderSizePixel = 0
+hud.Text = ""
+hud.AutoButtonColor = false
+hud.Visible = AppConfig.hud_visible
+Instance.new("UICorner", hud).CornerRadius = UDim.new(0,17)
+local hst = Instance.new("UIStroke", hud)
+hst.Color = Color3.fromRGB(255,255,255)
+hst.Transparency = 0.85
+hst.Thickness = 1
+
+local dot = Instance.new("Frame", hud)
+dot.Size = UDim2.new(0,8,0,8)
+dot.Position = UDim2.new(0,14,0.5,-4)
+dot.BackgroundColor3 = AppConfig.aim_color
+dot.BorderSizePixel = 0
+Instance.new("UICorner", dot).CornerRadius = UDim.new(1,0)
+
+local logoLbl = Instance.new("TextLabel", hud)
+logoLbl.Size = UDim2.new(0,70,1,0)
+logoLbl.Position = UDim2.new(0,28,0,0)
+logoLbl.BackgroundTransparency = 1
+logoLbl.Text = "sAs_pop"
+logoLbl.Font = FB
+logoLbl.TextSize = 11
+logoLbl.TextColor3 = AppConfig.aim_color
+logoLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+local function mksep(pos)
+    local s = Instance.new("TextLabel", hud)
+    s.Size = UDim2.new(0,10,1,0); s.Position = UDim2.new(0,pos,0,0)
+    s.BackgroundTransparency = 1; s.Text = "|"
+    s.TextColor3 = Color3.fromRGB(255,255,255); s.TextTransparency = 0.7
+    s.Font = FNM; s.TextSize = 11
     return s
 end
+mksep(100); mksep(180); mksep(250)
 
-local function makeToggle(parent, key, labelKey, initial, order)
-    local card = new("Frame", { Size = UDim2.new(1, 0, 0, 48), BackgroundColor3 = PALETTES[State.Theme].card, BackgroundTransparency = 0.2, BorderSizePixel = 0, LayoutOrder = order, ClipsDescendants = true }, parent)
-    addCorner(card); reg(ThemeRegistry.cards, card); addStroke(card, PALETTES[State.Theme].border, 0.5, 1)
+local fpsLbl = Instance.new("TextLabel", hud)
+fpsLbl.Size = UDim2.new(0,70,1,0); fpsLbl.Position = UDim2.new(0,112,0,0)
+fpsLbl.BackgroundTransparency = 1; fpsLbl.Text = "-- FPS"
+fpsLbl.Font = FNM; fpsLbl.TextSize = 11
+fpsLbl.TextColor3 = Color3.fromRGB(154,164,178)
+fpsLbl.TextXAlignment = Enum.TextXAlignment.Left
 
-    local lbl = new("TextLabel", { Size = UDim2.new(1, -70, 1, 0), Position = UDim2.new(0, 14, 0, 0), BackgroundTransparency = 1, Text = T("rows." .. labelKey), Font = Enum.Font.GothamMedium, TextSize = 13, TextColor3 = PALETTES[State.Theme].text, TextXAlignment = Enum.TextXAlignment.Left }, card)
-    reg(ThemeRegistry.texts, lbl)
+local pingLbl = Instance.new("TextLabel", hud)
+pingLbl.Size = UDim2.new(0,70,1,0); pingLbl.Position = UDim2.new(0,192,0,0)
+pingLbl.BackgroundTransparency = 1; pingLbl.Text = "-- ms"
+pingLbl.Font = FNM; pingLbl.TextSize = 11
+pingLbl.TextColor3 = Color3.fromRGB(154,164,178)
+pingLbl.TextXAlignment = Enum.TextXAlignment.Left
 
-    local sw = new("Frame", { Size = UDim2.new(0, 40, 0, 22), Position = UDim2.new(1, -54, 0.5, -11), BackgroundColor3 = initial and PALETTES[State.Theme].accent or Color3.fromRGB(110, 110, 125), BorderSizePixel = 0 }, card)
-    addCorner(sw, 11)
-    local knob = new("Frame", { Size = UDim2.new(0, 16, 0, 16), Position = initial and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 3, 0.5, -8), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, sw)
-    addCorner(knob, 8)
-
-    local btn = new("TextButton", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "" }, card)
-    btn.MouseButton1Click:Connect(function()
-        initial = not initial
-        TS:Create(knob, TweenInfo.new(0.2), { Position = initial and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 3, 0.5, -8) }):Play()
-        TS:Create(sw, TweenInfo.new(0.2), { BackgroundColor3 = initial and ACCENTS[State.AccentName] or Color3.fromRGB(110, 110, 125) }):Play()
-        Hooks.onToggle(key, initial)
-    end)
-    return card
-end
-local function makeSlider(parent, key, labelKey, min, max, value, order)
-    local card = new("Frame", { Size = UDim2.new(1, 0, 0, 60), BackgroundColor3 = PALETTES[State.Theme].card, BackgroundTransparency = 0.2, BorderSizePixel = 0, LayoutOrder = order, ClipsDescendants = true }, parent)
-    addCorner(card); reg(ThemeRegistry.cards, card); addStroke(card, PALETTES[State.Theme].border, 0.5, 1)
-
-    local lbl = new("TextLabel", { Size = UDim2.new(1, -70, 0, 20), Position = UDim2.new(0, 14, 0, 6), BackgroundTransparency = 1, Text = T("rows." .. labelKey), Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = PALETTES[State.Theme].text, TextXAlignment = Enum.TextXAlignment.Left }, card)
-    reg(ThemeRegistry.texts, lbl)
-    local valLbl = new("TextLabel", { Size = UDim2.new(0, 50, 0, 20), Position = UDim2.new(1, -64, 0, 6), BackgroundTransparency = 1, Text = tostring(value), Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = PALETTES[State.Theme].accent, TextXAlignment = Enum.TextXAlignment.Right }, card)
-    reg(ThemeRegistry.texts, valLbl)
-
-    local bar = new("Frame", { Size = UDim2.new(1, -28, 0, 4), Position = UDim2.new(0, 14, 1, -16), BackgroundColor3 = Color3.fromRGB(80, 80, 100), BackgroundTransparency = 0.4, BorderSizePixel = 0 }, card)
-    addCorner(bar, 2)
-    local fill = new("Frame", { Size = UDim2.new((value - min) / (max - min), 0, 1, 0), BackgroundColor3 = PALETTES[State.Theme].accent, BorderSizePixel = 0 }, bar)
-    addCorner(fill, 2); reg(ThemeRegistry.accents, fill)
-    local knob = new("Frame", { Size = UDim2.new(0, 12, 0, 12), Position = UDim2.new((value - min) / (max - min), -6, 0.5, -6), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, bar)
-    addCorner(knob, 6)
-
-    local dragging = false
-    local function setX(x)
-        local rel = math.clamp((x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
-        local v = math.floor((min + rel * (max - min)) + 0.5)
-        v = math.clamp(v, min, max)
-        value = v
-        fill.Size = UDim2.new((v - min) / (max - min), 0, 1, 0)
-        knob.Position = UDim2.new((v - min) / (max - min), -6, 0.5, -6)
-        valLbl.Text = tostring(v)
-        Hooks.onSlider(key, v)
+local timeLbl = Instance.new("TextLabel", hud)
+timeLbl.Size = UDim2.new(0,60,1,0); timeLbl.Position = UDim2.new(0,260,0,0)
+timeLbl.BackgroundTransparency = 1; timeLbl.Text = "--:--:--"
+timeLbl.Font = FNM; timeLbl.TextSize = 11
+timeLbl.TextColor3 = Color3.fromRGB(245,247,250)
+timeLbl.TextXAlignment = Enum.TextXAlignment.Left
+local fpsFrames = 0
+local fpsTimeStart = tick()
+RS.RenderStepped:Connect(function()
+    fpsFrames = fpsFrames + 1
+    local dt = tick() - fpsTimeStart
+    if dt >= 0.5 then
+        fpsLbl.Text = tostring(math.floor(fpsFrames/dt + 0.5)) .. " FPS"
+        fpsFrames = 0
+        fpsTimeStart = tick()
     end
-    bar.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true; setX(input.Position.X)
-        end
-    end)
-    UIS.InputChanged:Connect(function(input)
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            setX(input.Position.X)
-        end
-    end)
-    UIS.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = false
-        end
-    end)
-    return card
-end
-local gui = new("ScreenGui", { Name = "sAs_pop_UI", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 1000 }, GUIPARENT)
+end)
 
-local backdrop = new("Frame", { Name = "Backdrop", Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(5, 4, 10), BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false, ZIndex = 50 }, gui)
-reg(ThemeRegistry.bg, backdrop)
+task.spawn(function()
+    while task.wait(1) do
+        local d = os.date("*t")
+        timeLbl.Text = string.format("%02d:%02d:%02d", d.hour, d.min, d.sec)
+    end
+end)
 
-local main = new("Frame", { Name = "MainFrame", Size = UDim2.new(0, 580, 0, 370), Position = UDim2.new(0.5, 0, 0.5, 0), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = PALETTES[State.Theme].glass, BackgroundTransparency = 0.15, BorderSizePixel = 0, ClipsDescendants = true, Active = true, Visible = false, ZIndex = 60 }, gui)
-addCorner(main); reg(ThemeRegistry.panels, main); addStroke(main, PALETTES[State.Theme].border, 0.35, 1.5)
+task.spawn(function()
+    while task.wait(2) do
+        local t0 = tick()
+        RS.Heartbeat:Wait()
+        local ms = math.floor((tick() - t0) * 1000)
+        pingLbl.Text = tostring(ms) .. " ms"
+    end
+end)
 
-local mainScale = new("UIScale", { Scale = 0.85 }, main)
+local menuGui = Instance.new("ScreenGui")
+menuGui.Name = "sAs_pop_Menu"
+menuGui.ResetOnSpawn = false
+menuGui.DisplayOrder = 1500
+menuGui.Parent = GUIPARENT
 
-local sidebar = new("Frame", { Name = "Sidebar", Size = UDim2.new(0, 155, 1, 0), BackgroundColor3 = PALETTES[State.Theme].glass, BackgroundTransparency = 0.2, BorderSizePixel = 0, ClipsDescendants = true }, main)
-addCorner(sidebar); reg(ThemeRegistry.panels, sidebar)
+local main = Instance.new("Frame", menuGui)
+main.Size = UDim2.new(0, 880, 0, 560)
+main.Position = UDim2.new(0.5, -440, 0.5, -280)
+main.BackgroundColor3 = Color3.fromRGB(14,16,22)
+main.BackgroundTransparency = 0.45
+main.BorderSizePixel = 0
+main.ClipsDescendants = true
+Instance.new("UICorner", main).CornerRadius = UDim.new(0,16)
+local mainSt = Instance.new("UIStroke", main)
+mainSt.Color = Color3.fromRGB(255,255,255)
+mainSt.Transparency = 0.85
+mainSt.Thickness = 1
 
-local brand = new("Frame", { Name = "Brand", Size = UDim2.new(1, -20, 0, 54), Position = UDim2.new(0, 10, 0, 10), BackgroundTransparency = 1 }, sidebar)
-local dot = new("Frame", { Size = UDim2.new(0, 32, 0, 32), Position = UDim2.new(0, 0, 0.5, -16), BackgroundColor3 = PALETTES[State.Theme].accent, BorderSizePixel = 0 }, brand)
-addCorner(dot, 10); reg(ThemeRegistry.accents, dot)
-local brandLbl = new("TextLabel", { Size = UDim2.new(1, -40, 1, 0), Position = UDim2.new(0, 40, 0, 0), BackgroundTransparency = 1, Text = "sAs_pop", Font = Enum.Font.GothamBold, TextSize = 14, TextColor3 = PALETTES[State.Theme].text, TextXAlignment = Enum.TextXAlignment.Left }, brand)
-reg(ThemeRegistry.texts, brandLbl)
+local menuVisible = true
+hud.MouseButton1Click:Connect(function()
+    menuVisible = not menuVisible
+    main.Visible = menuVisible
+end)
+local sidebar = Instance.new("Frame", main)
+sidebar.Size = UDim2.new(0, 190, 1, 0)
+sidebar.BackgroundColor3 = Color3.fromRGB(255,255,255)
+sidebar.BackgroundTransparency = 0.98
+sidebar.BorderSizePixel = 0
+Instance.new("UICorner", sidebar).CornerRadius = UDim.new(0,16)
 
-local nav = new("Frame", { Name = "Nav", Size = UDim2.new(1, -16, 1, -80), Position = UDim2.new(0, 8, 0, 70), BackgroundTransparency = 1 }, sidebar)
-new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, nav)
-local tabsOrder = {"main","visuals","aim","misc","configs","settings"}
-local navButtons = {}
-local indicator = new("Frame", { Name = "ActiveIndicator", Size = UDim2.new(0, 3, 0, 24), Position = UDim2.new(0, 4, 0, 0), BackgroundColor3 = PALETTES[State.Theme].accent, BorderSizePixel = 0, ZIndex = 2 }, nav)
-addCorner(indicator, 2); reg(ThemeRegistry.accents, indicator)
+local brand = Instance.new("Frame", sidebar)
+brand.Size = UDim2.new(1,-20,0,54); brand.Position = UDim2.new(0,10,0,10)
+brand.BackgroundTransparency = 1
+local bd = Instance.new("Frame", brand)
+bd.Size = UDim2.new(0,30,0,30); bd.Position = UDim2.new(0,0,0.5,-15)
+bd.BackgroundColor3 = AppConfig.aim_color; bd.BorderSizePixel = 0
+Instance.new("UICorner", bd).CornerRadius = UDim.new(0,9)
+local bl = Instance.new("TextLabel", brand)
+bl.Size = UDim2.new(1,-40,1,0); bl.Position = UDim2.new(0,40,0,0)
+bl.BackgroundTransparency = 1; bl.Text = "sAs_pop"
+bl.Font = FB; bl.TextSize = 14; bl.TextColor3 = Color3.fromRGB(245,247,250)
+bl.TextXAlignment = Enum.TextXAlignment.Left
 
-local function makeTabButton(id, icon, labelKey, order)
-    local btn = new("TextButton", { Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, LayoutOrder = order, ZIndex = 3 }, nav)
-    local ic = new("TextLabel", { Size = UDim2.new(0, 22, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1, Text = icon, Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = PALETTES[State.Theme].muted }, btn)
-    local lb = new("TextLabel", { Size = UDim2.new(1, -40, 1, 0), Position = UDim2.new(0, 36, 0, 0), BackgroundTransparency = 1, Text = T("tabs." .. labelKey), Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = PALETTES[State.Theme].muted, TextXAlignment = Enum.TextXAlignment.Left }, btn)
-    reg(ThemeRegistry.muted, ic); reg(ThemeRegistry.muted, lb)
-    btn.MouseButton1Click:Connect(function()
-        for _, b in pairs(navButtons) do
-            b.icon.TextColor3 = PALETTES[State.Theme].muted
-            b.label.TextColor3 = PALETTES[State.Theme].muted
-            b.btn.BackgroundTransparency = 1
-        end
-        ic.TextColor3 = PALETTES[State.Theme].text
-        lb.TextColor3 = PALETTES[State.Theme].text
-        btn.BackgroundTransparency = 0.85
-        indicator.Position = UDim2.new(0, 4, 0, btn.Position.Y.Offset + 6)
-        Hooks.onAction(id)
-    end)
-    navButtons[id] = { btn = btn, icon = ic, label = lb }
-    return btn
-end
+local nav = Instance.new("Frame", sidebar)
+nav.Size = UDim2.new(1,-16,1,-80); nav.Position = UDim2.new(0,8,0,70)
+nav.BackgroundTransparency = 1
+local navLayout = Instance.new("UIListLayout", nav)
+navLayout.Padding = UDim.new(0,4); navLayout.SortOrder = Enum.SortOrder.LayoutOrder
 
-local icons = { main = "⌂", visuals = "◈", aim = "◎", misc = "✦", configs = "◫", settings = "⚙" }
-for i, id in ipairs(tabsOrder) do makeTabButton(id, icons[id], id, i) end
+local pagesHolder = Instance.new("Frame", main)
+pagesHolder.Size = UDim2.new(1,-190,1,0); pagesHolder.Position = UDim2.new(0,190,0,0)
+pagesHolder.BackgroundTransparency = 1
 
-local topbar = new("Frame", { Name = "TopBar", Size = UDim2.new(1, -155, 0, 42), Position = UDim2.new(0, 155, 0, 0), BackgroundTransparency = 1, ZIndex = 5 }, main)
-local pageTitle = new("TextLabel", { Size = UDim2.new(1, -60, 1, 0), Position = UDim2.new(0, 14, 0, 0), BackgroundTransparency = 1, Text = T("tabs.visuals"), Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = PALETTES[State.Theme].text, TextXAlignment = Enum.TextXAlignment.Left }, topbar)
-reg(ThemeRegistry.texts, pageTitle)
-
-local closeBtn = new("TextButton", { Size = UDim2.new(0, 28, 0, 28), Position = UDim2.new(1, -12, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = PALETTES[State.Theme].card, BackgroundTransparency = 0.2, BorderSizePixel = 0, Text = "×", Font = Enum.Font.GothamBold, TextSize = 18, TextColor3 = PALETTES[State.Theme].text, AutoButtonColor = false, ZIndex = 20 }, topbar)
-addCorner(closeBtn, 14); addStroke(closeBtn, PALETTES[State.Theme].border, 0.5, 1)
 local pages = {}
-local pageHolder = new("Frame", { Name = "PageHolder", Size = UDim2.new(1, -155, 1, -42), Position = UDim2.new(0, 155, 0, 42), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 4 }, main)
-for _, id in ipairs(tabsOrder) do
-    local sf = new("ScrollingFrame", { Name = id, Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, ScrollBarThickness = 3, ScrollBarImageColor3 = PALETTES[State.Theme].accent, ClipsDescendants = true, Visible = (id == "visuals") }, pageHolder)
-    new("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 16), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 12) }, sf)
-    new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, sf)
-    pages[id] = sf
+local tabsList = {"main","visuals","aim","misc","configs","settings"}
+local tabBtns = {}
+local tabLabels = {main="title",visuals="visuals",aim="aim",misc="misc",
+    configs="configs",settings="settings"}
+local currentTab = "visuals"
+
+local function switchTab(id)
+    currentTab = id
+    for tid,p in pairs(pages) do p.Visible = (tid == id) end
+    for tid,btn in pairs(tabBtns) do
+        local active = (tid == id)
+        btn.BackgroundTransparency = active and 0.75 or 1
+        btn.TextColor3 = active and Color3.fromRGB(255,255,255) or Color3.fromRGB(154,164,178)
+    end
 end
 
-local function create3DPreview(parent)
-    local section = new("TextLabel", { Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = T("sections.preview"), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = PALETTES[State.Theme].accent, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 0 }, parent)
-    reg(ThemeRegistry.texts, section)
+for i,id in ipairs(tabsList) do
+    local btn = Instance.new("TextButton", nav)
+    btn.Size = UDim2.new(1,0,0,38)
+    btn.BackgroundTransparency = 1
+    btn.BackgroundColor3 = AppConfig.aim_color
+    btn.Text = T(tabLabels[id])
+    btn.Font = FNM; btn.TextSize = 12
+    btn.TextColor3 = Color3.fromRGB(154,164,178)
+    btn.TextXAlignment = Enum.TextXAlignment.Left
+    btn.AutoButtonColor = false
+    btn.LayoutOrder = i
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0,10)
+    btn.MouseButton1Click:Connect(function() switchTab(id) end)
+    tabBtns[id] = btn
+    bindText(btn, tabLabels[id])
 
-    local vp = new("ViewportFrame", { Size = UDim2.new(1, 0, 0, 175), BackgroundColor3 = PALETTES[State.Theme].bg, BackgroundTransparency = 0.25, BorderSizePixel = 0, ClipsDescendants = true, LayoutOrder = 1 }, parent)
-    addCorner(vp); addStroke(vp, PALETTES[State.Theme].border, 0.5, 1)
-    vp.Ambient = Color3.fromRGB(170, 170, 190)
-    vp.LightColor = Color3.fromRGB(255, 255, 255)
-
-    local world = new("WorldModel", {}, vp)
-    local cam = new("Camera", { FieldOfView = 40 }, vp)
-    vp.CurrentCamera = cam
-    cam.CFrame = CFrame.new(0, 0, -5.5)
-
-    local char = LP.Character or LP.CharacterAdded:Wait()
-    char.Archivable = true
-    local clone = char:Clone()
-    char.Archivable = false
-    for _, d in ipairs(clone:GetDescendants()) do
-        if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("Sound") then d:Destroy() end
-    end
-    local h = clone:FindFirstChildOfClass("Humanoid")
-    if h then h:ChangeState(Enum.HumanoidStateType.Physics); h.PlatformStand = true end
-    clone.Parent = world
-
-    local rootPart = clone:FindFirstChild("HumanoidRootPart")
-    local rotX, rotY = 0, math.rad(180)
-    local auto = true
-
-    local hl = new("Highlight", { Adornee = clone, FillColor = ACCENTS[State.AccentName], FillTransparency = 0.75, OutlineColor = ACCENTS[State.AccentName], OutlineTransparency = 0, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, Enabled = true }, clone)
-    reg(ThemeRegistry.accentFills, hl)
-
-    local ring = new("Part", { Size = Vector3.new(4, 0.1, 4), Shape = Enum.PartType.Cylinder, Color = ACCENTS[State.AccentName], Material = Enum.Material.Neon, Transparency = 0.15, Anchored = true, CanCollide = false, CFrame = CFrame.new(0, -3.5, 0) * CFrame.Angles(0, 0, math.rad(90)) }, world)
-    reg(ThemeRegistry.accents, ring)
-
-    local dragging, lastX, lastY = false, 0, 0
-    vp.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true; auto = false
-            lastX, lastY = input.Position.X, input.Position.Y
-        end
-    end)
-    UIS.InputChanged:Connect(function(input)
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            local dx = input.Position.X - lastX
-            local dy = input.Position.Y - lastY
-            lastX, lastY = input.Position.X, input.Position.Y
-            rotY = rotY + math.rad(dx * 0.6)
-            rotX = math.clamp(rotX + math.rad(dy * 0.4), math.rad(-45), math.rad(45))
-        end
-    end)
-    UIS.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = false
-            task.delay(2, function() auto = true end)
-        end
-    end)
-
-    RunService.RenderStepped:Connect(function(dt)
-        if not vp.Parent then return end
-        if auto then rotY = rotY + dt * 0.6 end
-        local center = clone:GetPivot()
-        clone:PivotTo(CFrame.new(center.Position) * CFrame.Angles(rotX, rotY, 0))
-    end)
-
-    local hint = new("TextLabel", { Size = UDim2.new(1, 0, 0, 16), Position = UDim2.new(0, 0, 1, -20), BackgroundTransparency = 1, Text = T("rows.previewHint"), Font = Enum.Font.GothamMedium, TextSize = 11, TextColor3 = PALETTES[State.Theme].muted, TextXAlignment = Enum.TextXAlignment.Center }, vp)
-    reg(ThemeRegistry.muted, hint)
-    return vp, clone, hl, ring
+    local page = Instance.new("ScrollingFrame", pagesHolder)
+    page.Size = UDim2.new(1,0,1,0)
+    page.BackgroundTransparency = 1
+    page.BorderSizePixel = 0
+    page.ScrollBarThickness = 2
+    page.CanvasSize = UDim2.new(0,0,0,0)
+    page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    page.Visible = (id == currentTab)
+    local pl = Instance.new("UIListLayout", page)
+    pl.Padding = UDim.new(0,8); pl.SortOrder = Enum.SortOrder.LayoutOrder
+    pages[id] = page
+end
+local function Section(parent, key)
+    local f = Instance.new("Frame", parent)
+    f.Size = UDim2.new(1,0,0,24); f.BackgroundTransparency = 1
+    local l = Instance.new("TextLabel", f)
+    l.Size = UDim2.new(1,0,1,0); l.BackgroundTransparency = 1
+    l.Text = string.upper(T(key))
+    l.Font = FB; l.TextSize = 10
+    l.TextColor3 = Color3.fromRGB(154,164,178)
+    l.TextXAlignment = Enum.TextXAlignment.Left
+    bindText(l, key)
+    return f
 end
 
-create3DPreview(pages.visuals)
-makeToggle(pages.visuals, "espPlayers", "espPlayers", true, 2)
-makeToggle(pages.visuals, "espMonsters", "espMonsters", true, 3)
-makeToggle(pages.visuals, "espLoot", "espLoot", false, 4)
+local function makeToggle(parent, key, labelKey)
+    local card = Instance.new("Frame", parent)
+    card.Size = UDim2.new(1,0,0,38)
+    card.BackgroundColor3 = Color3.fromRGB(255,255,255)
+    card.BackgroundTransparency = 0.96
+    card.BorderSizePixel = 0
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0,8)
 
-makeToggle(pages.aim, "aim", "aim", false, 1)
-makeToggle(pages.aim, "aimCircle", "aimCircle", true, 2)
-makeSlider(pages.aim, "smooth", "smooth", 1, 20, 5, 3)
-makeSlider(pages.aim, "fov", "fov", 70, 140, 90, 4)
+    local lbl = Instance.new("TextLabel", card)
+    lbl.Size = UDim2.new(1,-60,1,0); lbl.Position = UDim2.new(0,12,0,0)
+    lbl.BackgroundTransparency = 1; lbl.Text = T(labelKey)
+    lbl.Font = FNM; lbl.TextSize = 12
+    lbl.TextColor3 = Color3.fromRGB(245,247,250)
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    bindText(lbl, labelKey)
 
-makeToggle(pages.misc, "chams", "chams", true, 1)
-makeToggle(pages.misc, "chamsPlayers", "chamsPlayers", true, 2)
-makeToggle(pages.misc, "chamsMonsters", "chamsMonsters", false, 3)
+    local sw = Instance.new("Frame", card)
+    sw.Size = UDim2.new(0,34,0,18); sw.Position = UDim2.new(1,-46,0.5,-9)
+    sw.BackgroundColor3 = AppConfig[key] and AppConfig.aim_color or Color3.fromRGB(110,110,125)
+    sw.BorderSizePixel = 0
+    Instance.new("UICorner", sw).CornerRadius = UDim.new(1,0)
 
-makeSlider(pages.configs, "speed", "speed", 16, 300, 22, 1)
-local function makeSettings(parent)
-    local s1 = new("TextLabel", { Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = T("sections.themes"), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = PALETTES[State.Theme].accent, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 1 }, parent)
-    reg(ThemeRegistry.texts, s1)
+    local knob = Instance.new("Frame", sw)
+    knob.Size = UDim2.new(0,14,0,14)
+    knob.Position = AppConfig[key] and UDim2.new(1,-16,0.5,-7) or UDim2.new(0,2,0.5,-7)
+    knob.BackgroundColor3 = Color3.new(1,1,1); knob.BorderSizePixel = 0
+    Instance.new("UICorner", knob).CornerRadius = UDim.new(1,0)
 
-    local row = new("Frame", { Size = UDim2.new(1, 0, 0, 60), BackgroundTransparency = 1, LayoutOrder = 2 }, parent)
-    new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, row)
-    local themeBtns = {}
-    local themes = {
-        { id = "glass", key = "themeGlass" },
-        { id = "purple", key = "themePurple" },
-        { id = "dark", key = "themeDark" },
-        { id = "light", key = "themeLight" },
-    }
-    local function refreshThemes()
-        for id, b in pairs(themeBtns) do
-            local active = (State.Theme == id)
-            b.BackgroundTransparency = active and 0.2 or 0.75
-            local st = b:FindFirstChildOfClass("UIStroke")
-            if st then st.Transparency = active and 0.1 or 0.6 end
-        end
-    end
-    for i, th in ipairs(themes) do
-        local b = new("TextButton", { Size = UDim2.new(0.25, -6, 1, 0), BackgroundColor3 = PALETTES[State.Theme].card, BackgroundTransparency = 0.75, BorderSizePixel = 0, Text = T("rows." .. th.key), Font = Enum.Font.GothamMedium, TextSize = 10, TextColor3 = PALETTES[State.Theme].text, AutoButtonColor = false, LayoutOrder = i, TextWrapped = true }, row)
-        addCorner(b, 12); addStroke(b, PALETTES[State.Theme].border, 0.6, 1); reg(ThemeRegistry.texts, b)
-        b.MouseButton1Click:Connect(function()
-            State.Theme = th.id
-            applyTheme()
-            refreshThemes()
-        end)
-        themeBtns[th.id] = b
-    end
-    refreshThemes()
+    local btn = Instance.new("TextButton", card)
+    btn.Size = UDim2.new(1,0,1,0); btn.BackgroundTransparency = 1; btn.Text = ""
+    btn.MouseButton1Click:Connect(function()
+        local nv = not AppConfig[key]
+        updateConfig("toggle", key, nv)
+        TS:Create(sw, TweenInfo.new(0.2), {
+            BackgroundColor3 = nv and AppConfig.aim_color or Color3.fromRGB(110,110,125)
+        }):Play()
+        TS:Create(knob, TweenInfo.new(0.2), {
+            Position = nv and UDim2.new(1,-16,0.5,-7) or UDim2.new(0,2,0.5,-7)
+        }):Play()
+    end)
+    return card
+end
 
-    local s2 = new("TextLabel", { Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = T("sections.accent"), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = PALETTES[State.Theme].accent, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 3 }, parent)
-    reg(ThemeRegistry.texts, s2)
+local function makeSlider(parent, key, labelKey, min, max, step)
+    local card = Instance.new("Frame", parent)
+    card.Size = UDim2.new(1,0,0,54)
+    card.BackgroundColor3 = Color3.fromRGB(255,255,255)
+    card.BackgroundTransparency = 0.96
+    card.BorderSizePixel = 0
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0,8)
 
-    local accRow = new("Frame", { Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, LayoutOrder = 4 }, parent)
-    new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, accRow)
-    for i, name in ipairs({"purple", "blue", "pink", "teal", "green", "orange"}) do
-        local b = new("TextButton", { Size = UDim2.new(0, 36, 0, 36), BackgroundColor3 = ACCENTS[name], BorderSizePixel = 0, Text = "", AutoButtonColor = false, LayoutOrder = i }, accRow)
-        addCorner(b, 18)
-        b.MouseButton1Click:Connect(function()
-            State.AccentName = name
-            applyTheme()
-        end)
-    end
+    local lbl = Instance.new("TextLabel", card)
+    lbl.Size = UDim2.new(1,-70,0,20); lbl.Position = UDim2.new(0,12,0,4)
+    lbl.BackgroundTransparency = 1; lbl.Text = T(labelKey)
+    lbl.Font = FNM; lbl.TextSize = 11
+    lbl.TextColor3 = Color3.fromRGB(245,247,250)
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    bindText(lbl, labelKey)
 
-    local s3 = new("TextLabel", { Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = T("sections.corner"), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = PALETTES[State.Theme].accent, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 5 }, parent)
-    reg(ThemeRegistry.texts, s3)
+    local valLbl = Instance.new("TextLabel", card)
+    valLbl.Size = UDim2.new(0,50,0,20); valLbl.Position = UDim2.new(1,-62,0,4)
+    valLbl.BackgroundTransparency = 1
+    valLbl.Text = tostring(AppConfig[key])
+    valLbl.Font = FB; valLbl.TextSize = 11
+    valLbl.TextColor3 = AppConfig.aim_color
+    valLbl.TextXAlignment = Enum.TextXAlignment.Right
 
-    local cornerCard = new("Frame", { Size = UDim2.new(1, 0, 0, 60), BackgroundColor3 = PALETTES[State.Theme].card, BackgroundTransparency = 0.2, BorderSizePixel = 0, LayoutOrder = 6 }, parent)
-    addCorner(cornerCard); reg(ThemeRegistry.cards, cornerCard); addStroke(cornerCard, PALETTES[State.Theme].border, 0.5, 1)
-    local valLbl = new("TextLabel", { Size = UDim2.new(0, 50, 0, 20), Position = UDim2.new(1, -64, 0, 6), BackgroundTransparency = 1, Text = tostring(State.Corner), Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = PALETTES[State.Theme].accent, TextXAlignment = Enum.TextXAlignment.Right }, cornerCard)
-    reg(ThemeRegistry.texts, valLbl)
-    local bar = new("Frame", { Size = UDim2.new(1, -28, 0, 4), Position = UDim2.new(0, 14, 1, -16), BackgroundColor3 = Color3.fromRGB(80, 80, 100), BackgroundTransparency = 0.4, BorderSizePixel = 0 }, cornerCard)
-    addCorner(bar, 2)
-    local fill = new("Frame", { Size = UDim2.new((State.Corner - 4) / 36, 0, 1, 0), BackgroundColor3 = PALETTES[State.Theme].accent, BorderSizePixel = 0 }, bar)
-    addCorner(fill, 2); reg(ThemeRegistry.accents, fill)
-    local knob = new("Frame", { Size = UDim2.new(0, 12, 0, 12), Position = UDim2.new((State.Corner - 4) / 36, -6, 0.5, -6), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, bar)
-    addCorner(knob, 6)
+    local bar = Instance.new("Frame", card)
+    bar.Size = UDim2.new(1,-24,0,4); bar.Position = UDim2.new(0,12,1,-12)
+    bar.BackgroundColor3 = Color3.fromRGB(80,80,100)
+    bar.BackgroundTransparency = 0.5
+    bar.BorderSizePixel = 0
+    Instance.new("UICorner", bar).CornerRadius = UDim.new(1,0)
+
+    local fill = Instance.new("Frame", bar)
+    fill.Size = UDim2.new((AppConfig[key]-min)/(max-min),0,1,0)
+    fill.BackgroundColor3 = AppConfig.aim_color
+    fill.BorderSizePixel = 0
+    Instance.new("UICorner", fill).CornerRadius = UDim.new(1,0)
+
     local dragging = false
-    local function setX(x)
+    local function setFromX(x)
         local rel = math.clamp((x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
-        local v = math.floor(4 + rel * 36 + 0.5)
-        v = math.clamp(v, 4, 40)
-        State.Corner = v
-        fill.Size = UDim2.new((v - 4) / 36, 0, 1, 0)
-        knob.Position = UDim2.new((v - 4) / 36, -6, 0.5, -6)
+        local v = math.floor(min + rel*(max-min) + 0.5)
+        v = math.clamp(v, min, max)
+        if step then v = math.floor(v/step + 0.5)*step end
+        fill.Size = UDim2.new((v-min)/(max-min),0,1,0)
         valLbl.Text = tostring(v)
-        applyTheme()
+        updateConfig("slider", key, v)
     end
     bar.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true; setX(input.Position.X)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or
+           input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            setFromX(input.Position.X)
         end
     end)
     UIS.InputChanged:Connect(function(input)
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            setX(input.Position.X)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or
+                         input.UserInputType == Enum.UserInputType.Touch) then
+            setFromX(input.Position.X)
         end
     end)
     UIS.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or
+           input.UserInputType == Enum.UserInputType.Touch then
             dragging = false
         end
     end)
+    return card
+end
+Section(pages.main, "profile")
+local profileCard = Instance.new("Frame", pages.main)
+profileCard.Size = UDim2.new(1,0,0,60)
+profileCard.BackgroundColor3 = Color3.fromRGB(255,255,255)
+profileCard.BackgroundTransparency = 0.96
+profileCard.BorderSizePixel = 0
+Instance.new("UICorner", profileCard).CornerRadius = UDim.new(0,8)
+local avatar = Instance.new("Frame", profileCard)
+avatar.Size = UDim2.new(0,44,0,44); avatar.Position = UDim2.new(0,8,0.5,-22)
+avatar.BackgroundColor3 = AppConfig.aim_color; avatar.BorderSizePixel = 0
+Instance.new("UICorner", avatar).CornerRadius = UDim.new(1,0)
+local avatarLbl = Instance.new("TextLabel", avatar)
+avatarLbl.Size = UDim2.new(1,0,1,0); avatarLbl.BackgroundTransparency = 1
+avatarLbl.Text = "S"; avatarLbl.Font = FB; avatarLbl.TextSize = 18
+avatarLbl.TextColor3 = Color3.new(1,1,1)
+local nameLbl = Instance.new("TextLabel", profileCard)
+nameLbl.Size = UDim2.new(1,-70,0,20); nameLbl.Position = UDim2.new(0,60,0,10)
+nameLbl.BackgroundTransparency = 1; nameLbl.Text = "sastpopt"
+nameLbl.Font = FB; nameLbl.TextSize = 13
+nameLbl.TextColor3 = Color3.fromRGB(245,247,250)
+nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+local statusLbl = Instance.new("TextLabel", profileCard)
+statusLbl.Size = UDim2.new(1,-70,0,16); statusLbl.Position = UDim2.new(0,60,0,32)
+statusLbl.BackgroundTransparency = 1; statusLbl.Text = T("status")
+statusLbl.Font = FNM; statusLbl.TextSize = 10
+statusLbl.TextColor3 = Color3.fromRGB(154,164,178)
+statusLbl.TextXAlignment = Enum.TextXAlignment.Left
+bindText(statusLbl, "status")
 
-    local s4 = new("TextLabel", { Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = T("sections.lang"), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = PALETTES[State.Theme].accent, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 7 }, parent)
-    reg(ThemeRegistry.texts, s4)
-    local langRow = new("Frame", { Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, LayoutOrder = 8 }, parent)
-    new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, langRow)
-    for i, code in ipairs({"RU", "EN"}) do
-        local b = new("TextButton", { Size = UDim2.new(0.5, -4, 1, 0), BackgroundColor3 = PALETTES[State.Theme].card, BackgroundTransparency = 0.7, BorderSizePixel = 0, Text = (code == "RU") and "Русский" or "English", Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = PALETTES[State.Theme].text, AutoButtonColor = false, LayoutOrder = i }, langRow)
-        addCorner(b, 12); addStroke(b, PALETTES[State.Theme].border, 0.5, 1); reg(ThemeRegistry.texts, b)
-        b.MouseButton1Click:Connect(function()
-            State.Lang = code
-            Hooks.onLang(code)
+Section(pages.main, "quick")
+local panicBtn = Instance.new("TextButton", pages.main)
+panicBtn.Size = UDim2.new(1,0,0,36)
+panicBtn.BackgroundColor3 = Color3.fromRGB(255,255,255)
+panicBtn.BackgroundTransparency = 0.96
+panicBtn.BorderSizePixel = 0
+panicBtn.Text = T("panic")
+panicBtn.Font = FNM; panicBtn.TextSize = 12
+panicBtn.TextColor3 = Color3.fromRGB(245,247,250)
+panicBtn.AutoButtonColor = false
+Instance.new("UICorner", panicBtn).CornerRadius = UDim.new(0,8)
+bindText(panicBtn, "panic")
+panicBtn.MouseButton1Click:Connect(function()
+    for k,v in pairs(AppConfig) do
+        if type(v) == "boolean" and k ~= "_loaded" then AppConfig[k] = false end
+    end
+    saveConfig()
+end)
+
+local resetBtn = Instance.new("TextButton", pages.main)
+resetBtn.Size = UDim2.new(1,0,0,36)
+resetBtn.BackgroundColor3 = Color3.fromRGB(255,255,255)
+resetBtn.BackgroundTransparency = 0.96
+resetBtn.BorderSizePixel = 0
+resetBtn.Text = T("reset")
+resetBtn.Font = FNM; resetBtn.TextSize = 12
+resetBtn.TextColor3 = Color3.fromRGB(245,247,250)
+resetBtn.AutoButtonColor = false
+Instance.new("UICorner", resetBtn).CornerRadius = UDim.new(0,8)
+bindText(resetBtn, "reset")
+resetBtn.MouseButton1Click:Connect(function()
+    resetConfig()
+end)
+
+Section(pages.visuals, "section_esp")
+makeToggle(pages.visuals, "p_esp", "p_esp")
+makeToggle(pages.visuals, "p_hp", "p_hp")
+makeToggle(pages.visuals, "p_glow", "p_glow")
+makeSlider(pages.visuals, "p_glow_intensity", "p_glow_intensity", 0, 100)
+makeSlider(pages.visuals, "p_dist", "p_dist", 50, 1000)
+makeToggle(pages.visuals, "m_esp", "m_esp")
+makeToggle(pages.visuals, "m_hp", "m_hp")
+makeSlider(pages.visuals, "m_dist", "m_dist", 50, 1000)
+makeToggle(pages.visuals, "l_esp", "l_esp")
+makeToggle(pages.visuals, "s_esp", "s_esp")
+makeToggle(pages.visuals, "boxes_esp", "boxes_esp")
+makeToggle(pages.visuals, "waypoints", "waypoints")
+makeToggle(pages.visuals, "fullbright", "fullbright")
+makeToggle(pages.visuals, "nofog", "nofog")
+
+Section(pages.visuals, "section_chams")
+makeToggle(pages.visuals, "chams", "chams")
+makeToggle(pages.visuals, "chams_players", "chams_players")
+makeToggle(pages.visuals, "chams_monsters", "chams_monsters")
+makeSlider(pages.visuals, "chams_range", "chams_range", 50, 1000)
+makeSlider(pages.visuals, "chams_transp", "chams_transp", 0, 1, 0.05)
+makeToggle(pages.visuals, "chams_outline", "chams_outline")
+
+Section(pages.visuals, "section_fx")
+makeToggle(pages.visuals, "fx_enabled", "fx_enabled")
+makeSlider(pages.visuals, "fx_count", "fx_count", 10, 150)
+makeSlider(pages.visuals, "fx_size", "fx_size", 1, 15)
+makeSlider(pages.visuals, "fx_glow", "fx_glow", 0, 100)
+makeSlider(pages.visuals, "fx_speed", "fx_speed", 0.2, 3.0, 0.1)
+makeSlider(pages.visuals, "fx_turbulence", "fx_turbulence", 0, 100)
+
+Section(pages.visuals, "section_screen")
+makeToggle(pages.visuals, "vignette", "vignette")
+makeSlider(pages.visuals, "vignette_intensity", "vignette_intensity", 0, 100)
+makeToggle(pages.visuals, "ripple", "ripple")
+makeToggle(pages.visuals, "parallax", "parallax")
+Section(pages.aim, "section_aim")
+makeToggle(pages.aim, "aim", "aim")
+makeSlider(pages.aim, "aim_fov", "aim_fov", 10, 600)
+makeSlider(pages.aim, "aim_smooth", "aim_smooth", 1, 20)
+makeToggle(pages.aim, "aim_circle", "aim_circle")
+
+Section(pages.aim, "section_tracker")
+makeToggle(pages.aim, "tracker", "tracker")
+makeSlider(pages.aim, "tracker_speed", "tracker_speed", 1, 100)
+makeSlider(pages.aim, "tracker_radius", "tracker_radius", 10, 200)
+makeToggle(pages.aim, "tracker_line", "tracker_line")
+
+Section(pages.aim, "section_tracers")
+makeToggle(pages.aim, "tracers", "tracers")
+makeToggle(pages.aim, "tracers_rainbow", "tracers_rainbow")
+makeSlider(pages.aim, "tracers_life", "tracers_life", 0.5, 5.0, 0.1)
+makeSlider(pages.aim, "tracers_width", "tracers_width", 1, 6)
+makeToggle(pages.aim, "tracers_hitmarker", "tracers_hitmarker")
+
+Section(pages.misc, "section_move")
+makeToggle(pages.misc, "speedhack", "speedhack")
+makeSlider(pages.misc, "speed", "speed", 16, 300)
+makeToggle(pages.misc, "noclip", "noclip")
+makeSlider(pages.misc, "fov", "fov", 60, 140)
+
+Section(pages.configs, "section_configs")
+local cfgTop = Instance.new("Frame", pages.configs)
+cfgTop.Size = UDim2.new(1,0,0,34)
+cfgTop.BackgroundTransparency = 1
+local cfgInput = Instance.new("TextBox", cfgTop)
+cfgInput.Size = UDim2.new(1,-90,1,0)
+cfgInput.BackgroundColor3 = Color3.fromRGB(255,255,255)
+cfgInput.BackgroundTransparency = 0.96
+cfgInput.BorderSizePixel = 0
+cfgInput.PlaceholderText = T("cfg_placeholder")
+cfgInput.Font = FNM; cfgInput.TextSize = 11
+cfgInput.TextColor3 = Color3.fromRGB(245,247,250)
+cfgInput.PlaceholderColor3 = Color3.fromRGB(154,164,178)
+Instance.new("UICorner", cfgInput).CornerRadius = UDim.new(0,8)
+bindText(cfgInput, "cfg_placeholder")
+
+local cfgSave = Instance.new("TextButton", cfgTop)
+cfgSave.Size = UDim2.new(0,80,1,0); cfgSave.Position = UDim2.new(1,-80,0,0)
+cfgSave.BackgroundColor3 = AppConfig.aim_color
+cfgSave.BorderSizePixel = 0
+cfgSave.Text = T("save")
+cfgSave.Font = FB; cfgSave.TextSize = 11
+cfgSave.TextColor3 = Color3.new(1,1,1)
+cfgSave.AutoButtonColor = false
+Instance.new("UICorner", cfgSave).CornerRadius = UDim.new(0,8)
+bindText(cfgSave, "save")
+cfgSave.MouseButton1Click:Connect(function()
+    local name = cfgInput.Text
+    if name == "" then return end
+    local data = {}
+    for k,v in pairs(AppConfig) do
+        if k:sub(1,1) ~= "_" then data[k] = ser(v) end
+    end
+    if hasFS then
+        pcall(function()
+            writefile("sAs_pop_cfg_" .. name .. ".json", HttpService:JSONEncode(data))
         end)
     end
-end
+end)
 
-makeSettings(pages.settings)
+local exportBtn = Instance.new("TextButton", pages.configs)
+exportBtn.Size = UDim2.new(1,0,0,32)
+exportBtn.BackgroundColor3 = Color3.fromRGB(255,255,255)
+exportBtn.BackgroundTransparency = 0.96
+exportBtn.BorderSizePixel = 0
+exportBtn.Text = T("export")
+exportBtn.Font = FNM; exportBtn.TextSize = 11
+exportBtn.TextColor3 = Color3.fromRGB(245,247,250)
+exportBtn.AutoButtonColor = false
+Instance.new("UICorner", exportBtn).CornerRadius = UDim.new(0,8)
+bindText(exportBtn, "export")
+exportBtn.MouseButton1Click:Connect(function()
+    local data = {}
+    for k,v in pairs(AppConfig) do
+        if k:sub(1,1) ~= "_" then data[k] = ser(v) end
+    end
+    pcall(function() setclipboard(HttpService:JSONEncode(data)) end)
+end)
 
-local function setMenuVisible(v)
-    State.MenuVisible = v
-    if v then
-        backdrop.Visible = true
-        main.Visible = true
-        mainScale.Scale = 0.85
-        TS:Create(backdrop, TweenInfo.new(0.3), { BackgroundTransparency = 0.45 }):Play()
-        TS:Create(mainScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-    else
-        TS:Create(backdrop, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
-        TS:Create(mainScale, TweenInfo.new(0.25), { Scale = 0.85 }):Play()
-        task.delay(0.26, function()
-            if not State.MenuVisible then
-                backdrop.Visible = false
-                main.Visible = false
+local importBtn = Instance.new("TextButton", pages.configs)
+importBtn.Size = UDim2.new(1,0,0,32)
+importBtn.BackgroundColor3 = Color3.fromRGB(255,255,255)
+importBtn.BackgroundTransparency = 0.96
+importBtn.BorderSizePixel = 0
+importBtn.Text = T("import")
+importBtn.Font = FNM; importBtn.TextSize = 11
+importBtn.TextColor3 = Color3.fromRGB(245,247,250)
+importBtn.AutoButtonColor = false
+Instance.new("UICorner", importBtn).CornerRadius = UDim.new(0,8)
+bindText(importBtn, "import")
+importBtn.MouseButton1Click:Connect(function()
+    local ok, clip = pcall(function() return getclipboard() end)
+    if ok and clip and clip ~= "" then
+        pcall(function()
+            local data = HttpService:JSONDecode(clip)
+            for k,v in pairs(data) do
+                if AppConfig[k] ~= nil then AppConfig[k] = deser(v) end
             end
+            refreshLang()
         end)
     end
-end
-
-closeBtn.MouseButton1Click:Connect(function() setMenuVisible(false) end)
-UIS.InputBegan:Connect(function(input, processed)
-    if processed then return end
-    if input.KeyCode == Enum.KeyCode.RightShift or input.KeyCode == Enum.KeyCode.Insert then
-        setMenuVisible(not State.MenuVisible)
-    end
 end)
 
-local reopen = new("TextButton", { Name = "Reopen", Size = UDim2.new(0, 46, 0, 46), Position = UDim2.new(0, 18, 0.35, 0), BackgroundColor3 = Color3.fromRGB(24, 18, 40), BackgroundTransparency = 0.25, BorderSizePixel = 0, Text = "sAs", Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = Color3.new(1, 1, 1), AutoButtonColor = false, Visible = false, ZIndex = 100 }, gui)
-addCorner(reopen, 23); addStroke(reopen, PALETTES[State.Theme].border, 0.4, 1.5)
-local rDrag, rStart, rOffset = false, 0, nil
-reopen.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        rDrag = true; rStart = tick(); rOffset = input.Position - reopen.AbsolutePosition
-    end
+Section(pages.settings, "section_appearance")
+makeSlider(pages.settings, "glass_alpha", "glass_alpha", 0.05, 0.85, 0.05)
+makeSlider(pages.settings, "glass_blur", "glass_blur", 0, 40)
+makeSlider(pages.settings, "corner_radius", "corner_radius", 0, 24)
+makeSlider(pages.settings, "menu_scale", "menu_scale", 0.8, 1.2, 0.05)
+
+Section(pages.settings, "section_hud")
+makeToggle(pages.settings, "hud_visible", "hud_visible")
+
+local langRow = Instance.new("Frame", pages.settings)
+langRow.Size = UDim2.new(1,0,0,38)
+langRow.BackgroundTransparency = 1
+local ruBtn = Instance.new("TextButton", langRow)
+ruBtn.Size = UDim2.new(0.5,-4,1,0)
+ruBtn.BackgroundColor3 = Color3.fromRGB(255,255,255)
+ruBtn.BackgroundTransparency = 0.96
+ruBtn.BorderSizePixel = 0
+ruBtn.Text = T("lang_ru")
+ruBtn.Font = FNM; ruBtn.TextSize = 11
+ruBtn.TextColor3 = Color3.fromRGB(245,247,250)
+ruBtn.AutoButtonColor = false
+Instance.new("UICorner", ruBtn).CornerRadius = UDim.new(0,8)
+bindText(ruBtn, "lang_ru")
+ruBtn.MouseButton1Click:Connect(function()
+    updateConfig("lang","language","RU")
 end)
-UIS.InputChanged:Connect(function(input)
-    if rDrag and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-        local p = input.Position - rOffset
-        reopen.Position = UDim2.new(0, p.X, 0, p.Y)
-    end
+
+local enBtn = Instance.new("TextButton", langRow)
+enBtn.Size = UDim2.new(0.5,-4,1,0)
+enBtn.Position = UDim2.new(0.5,4,0,0)
+enBtn.BackgroundColor3 = Color3.fromRGB(255,255,255)
+enBtn.BackgroundTransparency = 0.96
+enBtn.BorderSizePixel = 0
+enBtn.Text = T("lang_en")
+enBtn.Font = FNM; enBtn.TextSize = 11
+enBtn.TextColor3 = Color3.fromRGB(245,247,250)
+enBtn.AutoButtonColor = false
+Instance.new("UICorner", enBtn).CornerRadius = UDim.new(0,8)
+bindText(enBtn, "lang_en")
+enBtn.MouseButton1Click:Connect(function()
+    updateConfig("lang","language","EN")
 end)
-UIS.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        local wasClick = rDrag and (tick() - rStart) < 0.2
-        rDrag = false
-        if wasClick then reopen.Visible = false; setMenuVisible(true) end
-    end
-end)
 
-local splash = new("Frame", { Name = "LangSplash", Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(5, 4, 10), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 200 }, gui)
-reg(ThemeRegistry.bg, splash)
-TS:Create(splash, TweenInfo.new(0.35), { BackgroundTransparency = 0.45 }):Play()
-
-local card = new("Frame", { Size = UDim2.new(0, 360, 0, 210), Position = UDim2.new(0.5, 0, 0.5, 0), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(18, 14, 28), BackgroundTransparency = 0.05, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 201 }, splash)
-addCorner(card, 20)
-local cardStroke = addStroke(card, Color3.fromRGB(157, 78, 221), 0.2, 1.5)
-local cardGrad = new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 24, 70)), ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 8, 18)) }) }, card)
-
-local title = new("TextLabel", { Size = UDim2.new(1, -40, 0, 30), Position = UDim2.new(0, 20, 0, 18), BackgroundTransparency = 1, Text = "sAs_pop", Font = Enum.Font.GothamBold, TextSize = 22, TextColor3 = Color3.new(1, 1, 1), ZIndex = 202 }, card)
-local sub = new("TextLabel", { Size = UDim2.new(1, -40, 0, 18), Position = UDim2.new(0, 20, 0, 50), BackgroundTransparency = 1, Text = "Выберите язык / Choose Language", Font = Enum.Font.Gotham, TextSize = 13, TextColor3 = Color3.fromRGB(170, 160, 190), ZIndex = 202 }, card)
-
-local function makeLangBtn(text, code, posX)
-    local b = new("TextButton", { Size = UDim2.new(0, 145, 0, 46), Position = UDim2.new(0.5, posX, 0, 120), BackgroundColor3 = Color3.fromRGB(40, 28, 70), BackgroundTransparency = 0.1, BorderSizePixel = 0, Text = text, Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = Color3.new(1, 1, 1), AutoButtonColor = false, ZIndex = 202 }, card)
-    addCorner(b, 14)
-    local st = addStroke(b, Color3.fromRGB(157, 78, 221), 0.4, 1)
-    local sc = new("UIScale", { Scale = 1 }, b)
-    b.MouseEnter:Connect(function() TS:Create(sc, TweenInfo.new(0.15), { Scale = 1.04 }):Play() end)
-    b.MouseLeave:Connect(function() TS:Create(sc, TweenInfo.new(0.15), { Scale = 1 }):Play() end)
-    b.MouseButton1Click:Connect(function()
-        State.Lang = code
-        Hooks.onLang(code)
-        local cardScale = new("UIScale", { Scale = 1 }, card)
-        TS:Create(cardScale, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.85 }):Play()
-        TS:Create(card, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
-        TS:Create(cardStroke, TweenInfo.new(0.25), { Transparency = 1 }):Play()
-        for _, ch in ipairs(card:GetDescendants()) do
-            if ch:IsA("TextLabel") or ch:IsA("TextButton") then
-                TS:Create(ch, TweenInfo.new(0.2), { TextTransparency = 1 }):Play()
-                if ch:IsA("TextButton") then TS:Create(ch, TweenInfo.new(0.2), { BackgroundTransparency = 1 }):Play() end
-            end
-        end
-        TS:Create(splash, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
-        task.delay(0.32, function()
-            splash:Destroy()
-            setMenuVisible(true)
-            applyTheme()
-        end)
-    end)
-    return b
-end
-makeLangBtn("Русский", "RU", -155)
-makeLangBtn("English", "EN", 10)
-
-applyTheme()
+switchTab("visuals")
