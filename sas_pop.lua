@@ -2302,7 +2302,6 @@ for _, code in ipairs(langCodes) do
         showToast(LOC[code].toast_lang, Config.accent_color)
     end)
 end
-
 -- ============================================================
 -- 14. ФУНКЦИЯ ОБНОВЛЕНИЯ ЛОКАЛИЗАЦИИ
 -- ============================================================
@@ -2375,7 +2374,8 @@ RS.RenderStepped:Connect(function(dt)
             t.TextColor3 = c2
         end
     end
-            if previewRefs.chamsGlow then
+
+    if previewRefs.chamsGlow then
         if Config.chams_pulse and Config.chams then
             local pulse = 0.5 + 0.5 * math.sin(now * 4)
             local baseTrans = 1 - math.clamp(Config.chams_opacity, 0.05, 0.95)
@@ -2455,11 +2455,14 @@ langCard.Position = UDim2.new(0.5, 0, 0.5, 60)
 tween(langCard, 0.45, { BackgroundTransparency = 0.08, Position = UDim2.new(0.5, 0, 0.5, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 tween(langStroke, 0.45, { Transparency = 0.75 })
 
--- Кнопка "Подтвердить" под сеткой языков
+-- УВЕЛИЧИВАЕМ КАРТОЧКУ, ЧТОБЫ КНОПКА НЕ ПЕРЕКРЫВАЛА СЕТКУ
+langCard.Size = UDim2.new(0, 480, 0, 410)
+
+-- Кнопка "Подтвердить" — ниже сетки, с отступом
 local confirmBtn = create("TextButton", {
-    AnchorPoint = Vector2.new(0.5, 1),
-    Position = UDim2.new(0.5, 0, 1, -20),
-    Size = UDim2.new(0, 200, 0, 40),
+    AnchorPoint = Vector2.new(0.5, 0),
+    Position = UDim2.new(0.5, 0, 1, -72),
+    Size = UDim2.new(0, 220, 0, 42),
     BackgroundColor3 = Color3.fromRGB(124, 92, 255),
     BorderSizePixel = 0,
     Text = "Подтвердить",
@@ -2467,7 +2470,8 @@ local confirmBtn = create("TextButton", {
     TextSize = 14,
     TextColor3 = Color3.new(1, 1, 1),
     AutoButtonColor = false,
-    Visible = false,
+    Active = true,
+    ZIndex = 20,
 }, langCard)
 addCorner(confirmBtn, 12)
 local confirmGrad = create("UIGradient", {
@@ -2476,26 +2480,41 @@ local confirmGrad = create("UIGradient", {
         ColorSequenceKeypoint.new(1, Color3.fromRGB(34, 211, 238)),
     }),
 }, confirmBtn)
+confirmBtn.Visible = true
 
--- выбор языка (только выделение, без запуска)
+confirmBtn.MouseEnter:Connect(function()
+    tween(confirmBtn, 0.14, { BackgroundTransparency = 0.15 })
+end)
+confirmBtn.MouseLeave:Connect(function()
+    tween(confirmBtn, 0.14, { BackgroundTransparency = 0 })
+end)
+
+-- выбор языка (только выделение)
 local selectedLang = nil
 local function setSelectedLang(code)
     selectedLang = code
     for c, data in pairs(langButtons) do
         local active = (c == code)
-        tween(data.stroke, 0.16, { Transparency = active and 0 or 0.82, Color = active and Color3.new(1,1,1) or Color3.fromRGB(255,255,255) })
-        tween(data.btn, 0.16, { BackgroundColor3 = active and Color3.fromRGB(40, 46, 70) or Color3.fromRGB(24, 29, 46) })
+        tween(data.stroke, 0.16, {
+            Transparency = active and 0 or 0.82,
+            Color = active and Color3.new(1, 1, 1) or Color3.fromRGB(255, 255, 255)
+        })
+        tween(data.btn, 0.16, {
+            BackgroundColor3 = active and Color3.fromRGB(40, 46, 70) or Color3.fromRGB(24, 29, 46)
+        })
     end
-    confirmBtn.Visible = true
 end
 
-function selectLanguageAndProceed(code)
+-- ОБЪЯВЛЯЕМ selectLanguageAndProceed ДО ПОДПИСКИ НА КНОПКУ
+local function selectLanguageAndProceed(code)
+    if not code then return end
     Config.language = code
     refreshLanguage()
     refreshLangButtons()
 
     tween(langCard, 0.3, { BackgroundTransparency = 1, Position = UDim2.new(0.5, 0, 0.5, -40) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
     tween(langStroke, 0.3, { Transparency = 1 })
+    tween(confirmBtn, 0.3, { BackgroundTransparency = 1, TextTransparency = 1 })
     task.wait(0.32)
     langGui:Destroy()
 
@@ -2538,10 +2557,10 @@ function selectLanguageAndProceed(code)
     task.delay(3.2, finishWelcome)
 end
 
+-- ПОДПИСКА НА КНОПКУ ПОСЛЕ ОБЪЯВЛЕНИЯ
 confirmBtn.MouseButton1Click:Connect(function()
-    if selectedLang then
-        selectLanguageAndProceed(selectedLang)
-    end
+    local code = selectedLang or Config.language or "RU"
+    selectLanguageAndProceed(code)
 end)
 
 for code, data in pairs(langButtons) do
