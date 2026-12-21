@@ -849,6 +849,8 @@ hud.MouseButton1Click:Connect(function()
         tween(main, 0.25, { BackgroundTransparency = THEMES[Config.theme].bgT })
     end
 end)
+print("[sAs_pop] part 12: start")
+
 -- ЛОКАЛИЗАЦИЯ НА ЛЕТУ
 local function refreshLanguage()
     for _, obj in ipairs(PARENT:GetDescendants()) do
@@ -869,24 +871,31 @@ local function refreshLanguage()
     end
 end
 
+print("[sAs_pop] part 12: refreshLanguage defined")
+
 -- Язык в настройках на лету
-langL.MouseButton1Click:Connect(function()
-    Config.language = "RU"
-    refreshLanguage()
-    showToast("toast_lang", Config.accent)
-end)
-langR.MouseButton1Click:Connect(function()
-    Config.language = "EN"
-    refreshLanguage()
-    showToast("toast_lang", Config.accent)
-end)
+if langL and langL.MouseButton1Click then
+    langL.MouseButton1Click:Connect(function()
+        Config.language = "RU"
+        refreshLanguage()
+        showToast("toast_lang", Config.accent)
+    end)
+end
+if langR and langR.MouseButton1Click then
+    langR.MouseButton1Click:Connect(function()
+        Config.language = "EN"
+        refreshLanguage()
+        showToast("toast_lang", Config.accent)
+    end)
+end
+
+print("[sAs_pop] part 12: lang buttons connected")
 
 -- Конфиги
 local CONFIG_PREFIX = "sAs_"
-
 local function saveCurrentConfig()
     if not hasFS then return end
-    if cfgIn.Text == "" then return end
+    if not cfgIn or cfgIn.Text == "" then return end
     pcall(function()
         writefile(CONFIG_PREFIX..cfgIn.Text..".json", HttpService:JSONEncode({
             accent = Config.accent, theme = Config.theme, language = Config.language,
@@ -900,91 +909,111 @@ local function saveCurrentConfig()
     showToast("toast_saved", Config.accent)
 end
 
-saveBtn.MouseButton1Click:Connect(saveCurrentConfig)
-
-for name, cr in pairs(cfgRows) do
-    cr.load.MouseButton1Click:Connect(function()
-        if not hasFS then return end
-        pcall(function()
-            if isfile(CONFIG_PREFIX..name..".json") then
-                local d = HttpService:JSONDecode(readfile(CONFIG_PREFIX..name..".json"))
-                for k, v in pairs(d) do if Config[k] ~= nil then Config[k] = v end end
-                showToast("toast_loaded", Config.accent)
-            end
-        end)
-    end)
-    cr.del.MouseButton1Click:Connect(function()
-        if not hasFS then return end
-        pcall(function()
-            if isfile(CONFIG_PREFIX..name..".json") then
-                writefile(CONFIG_PREFIX..name..".json", "")
-            end
-        end)
-        showToast("toast_deleted", Config.accent)
-    end)
+if saveBtn and saveBtn.MouseButton1Click then
+    saveBtn.MouseButton1Click:Connect(saveCurrentConfig)
 end
+
+if cfgRows then
+    for name, cr in pairs(cfgRows) do
+        if cr and cr.load and cr.load.MouseButton1Click then
+            cr.load.MouseButton1Click:Connect(function()
+                if not hasFS then return end
+                pcall(function()
+                    if isfile(CONFIG_PREFIX..name..".json") then
+                        local d = HttpService:JSONDecode(readfile(CONFIG_PREFIX..name..".json"))
+                        for k, v in pairs(d) do if Config[k] ~= nil then Config[k] = v end end
+                        showToast("toast_loaded", Config.accent)
+                    end
+                end)
+            end)
+        end
+        if cr and cr.del and cr.del.MouseButton1Click then
+            cr.del.MouseButton1Click:Connect(function()
+                if not hasFS then return end
+                pcall(function()
+                    if isfile(CONFIG_PREFIX..name..".json") then
+                        writefile(CONFIG_PREFIX..name..".json", "")
+                    end
+                end)
+                showToast("toast_deleted", Config.accent)
+            end)
+        end
+    end
+end
+
+print("[sAs_pop] part 12: configs connected")
 
 -- Экспорт / Импорт
-for _, b in ipairs(gC2:GetChildren()) do
-    if b:IsA("TextButton") then
-        local lk = b:GetAttribute("LocKey")
-        if lk == "io_export" then
-            b.MouseButton1Click:Connect(function()
-                local data = {
-                    accent = Config.accent, theme = Config.theme, language = Config.language,
-                    esp_players = Config.esp_players, esp_monsters = Config.esp_monsters,
-                    chams = Config.chams, chams_players = Config.chams_players, chams_monsters = Config.chams_monsters,
-                    aim = Config.aim, aim_smooth = Config.aim_smooth, aim_fov = Config.aim_fov,
-                    speedhack = Config.speedhack, speed = Config.speed, noclip = Config.noclip,
-                }
-                pcall(function() setclipboard(HttpService:JSONEncode(data)) end)
-                showToast("toast_exported", Config.accent)
-            end)
-        elseif lk == "io_import" then
-            b.MouseButton1Click:Connect(function()
-                local ok, clip = pcall(function() return getclipboard() end)
-                if ok and clip and clip ~= "" then
-                    pcall(function()
-                        local d = HttpService:JSONDecode(clip)
-                        for k, v in pairs(d) do if Config[k] ~= nil then Config[k] = v end end
-                        refreshLanguage()
-                    end)
-                    showToast("toast_imported", Config.accent)
-                end
-            end)
+if gC2 then
+    for _, b in ipairs(gC2:GetChildren()) do
+        if b:IsA("TextButton") then
+            local lk = b:GetAttribute("LocKey")
+            if lk == "io_export" then
+                b.MouseButton1Click:Connect(function()
+                    local data = {
+                        accent = Config.accent, theme = Config.theme, language = Config.language,
+                        esp_players = Config.esp_players, esp_monsters = Config.esp_monsters,
+                        chams = Config.chams, chams_players = Config.chams_players, chams_monsters = Config.chams_monsters,
+                        aim = Config.aim, aim_smooth = Config.aim_smooth, aim_fov = Config.aim_fov,
+                        speedhack = Config.speedhack, speed = Config.speed, noclip = Config.noclip,
+                    }
+                    pcall(function() setclipboard(HttpService:JSONEncode(data)) end)
+                    showToast("toast_exported", Config.accent)
+                end)
+            elseif lk == "io_import" then
+                b.MouseButton1Click:Connect(function()
+                    local ok, clip = pcall(function() return getclipboard() end)
+                    if ok and clip and clip ~= "" then
+                        pcall(function()
+                            local d = HttpService:JSONDecode(clip)
+                            for k, v in pairs(d) do if Config[k] ~= nil then Config[k] = v end end
+                            refreshLanguage()
+                        end)
+                        showToast("toast_imported", Config.accent)
+                    end
+                end)
+            end
         end
     end
 end
+
+print("[sAs_pop] part 12: IO connected")
 
 -- Быстрые действия
-for _, b in ipairs(gH2:GetChildren()) do
-    if b:IsA("TextButton") then
-        local lk = b:GetAttribute("LocKey")
-        if lk == "q_panic" then
-            b.MouseButton1Click:Connect(function()
-                for k, v in pairs(Config) do
-                    if type(v) == "boolean" then Config[k] = false end
-                end
-                showToast("toast_reset", Config.accent)
-            end)
-        elseif lk == "q_save" then
-            b.MouseButton1Click:Connect(function()
-                saveCurrentConfig()
-            end)
+if gH2 then
+    for _, b in ipairs(gH2:GetChildren()) do
+        if b:IsA("TextButton") then
+            local lk = b:GetAttribute("LocKey")
+            if lk == "q_panic" then
+                b.MouseButton1Click:Connect(function()
+                    for k, v in pairs(Config) do
+                        if type(v) == "boolean" then Config[k] = false end
+                    end
+                    showToast("toast_reset", Config.accent)
+                end)
+            elseif lk == "q_save" then
+                b.MouseButton1Click:Connect(function()
+                    saveCurrentConfig()
+                end)
+            end
         end
     end
 end
 
+print("[sAs_pop] part 12: quick actions connected")
+
 -- Стеклянные блики
-for _, b in ipairs(gS1:GetChildren()) do
-    if b:IsA("Frame") then
-        local lk = b:FindFirstChildWhichIsA("TextLabel")
-        if lk and lk:GetAttribute("LocKey") == "look_glint" then
-            local btn = b:FindFirstChildWhichIsA("TextButton")
-            if btn then
-                btn.MouseButton1Click:Connect(function()
-                    mainStroke.Transparency = Config.glass_glint and 0.86 or 1
-                end)
+if gS1 then
+    for _, b in ipairs(gS1:GetChildren()) do
+        if b:IsA("Frame") then
+            local lbl = b:FindFirstChildWhichIsA("TextLabel")
+            if lbl and lbl:GetAttribute("LocKey") == "look_glint" then
+                local btn = b:FindFirstChildWhichIsA("TextButton")
+                if btn then
+                    btn.MouseButton1Click:Connect(function()
+                        mainStroke.Transparency = Config.glass_glint and 0.86 or 1
+                    end)
+                end
             end
         end
     end
@@ -1012,7 +1041,9 @@ local function updateWaypoints()
 end
 task.spawn(function() while task.wait(1) do updateWaypoints() end end)
 
--- ЗАПУСК: ШАГ 1 -> ШАГ 2 -> ШАГ 3
+print("[sAs_pop] part 12: waypoints started")
+
+-- ЗАПУСК
 local function startMenu()
     main.Visible = true
     main.BackgroundTransparency = 1
@@ -1053,5 +1084,7 @@ confirmBtn.MouseButton1Click:Connect(function()
     end)
 end)
 
+print("[sAs_pop] part 12: confirmBtn connected")
+
 refreshLanguage()
-print("[sAs_pop] v3.1 loaded — lang screen active")
+print("[sAs_pop] v3.1 loaded — lang screen should be visible")
