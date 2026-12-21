@@ -871,15 +871,20 @@ end
 
 -- Язык в настройках на лету
 langL.MouseButton1Click:Connect(function()
-    Config.language = "RU"; refreshLanguage(); showToast("toast_lang", Config.accent)
+    Config.language = "RU"
+    refreshLanguage()
+    showToast("toast_lang", Config.accent)
 end)
 langR.MouseButton1Click:Connect(function()
-    Config.language = "EN"; refreshLanguage(); showToast("toast_lang", Config.accent)
+    Config.language = "EN"
+    refreshLanguage()
+    showToast("toast_lang", Config.accent)
 end)
 
 -- Конфиги
 local CONFIG_PREFIX = "sAs_"
-saveBtn.MouseButton1Click:Connect(function()
+
+local function saveCurrentConfig()
     if not hasFS then return end
     if cfgIn.Text == "" then return end
     pcall(function()
@@ -893,7 +898,9 @@ saveBtn.MouseButton1Click:Connect(function()
         }))
     end)
     showToast("toast_saved", Config.accent)
-end)
+end
+
+saveBtn.MouseButton1Click:Connect(saveCurrentConfig)
 
 for name, cr in pairs(cfgRows) do
     cr.load.MouseButton1Click:Connect(function()
@@ -918,8 +925,7 @@ for name, cr in pairs(cfgRows) do
 end
 
 -- Экспорт / Импорт
-local ioBtns = gC2:GetChildren()
-for _, b in ipairs(ioBtns) do
+for _, b in ipairs(gC2:GetChildren()) do
     if b:IsA("TextButton") then
         local lk = b:GetAttribute("LocKey")
         if lk == "io_export" then
@@ -963,20 +969,24 @@ for _, b in ipairs(gH2:GetChildren()) do
             end)
         elseif lk == "q_save" then
             b.MouseButton1Click:Connect(function()
-                saveBtn.MouseButton1Click:Fire()  -- или просто вызвать функцию
+                saveCurrentConfig()
             end)
         end
     end
 end
 
 -- Стеклянные блики
-local glintToggle = gS1:GetChildren()[5]
-if glintToggle and glintToggle:IsA("Frame") then
-    local b = glintToggle:FindFirstChildWhichIsA("TextButton")
-    if b then
-        b.MouseButton1Click:Connect(function()
-            mainStroke.Transparency = Config.glass_glint and 0.86 or 1
-        end)
+for _, b in ipairs(gS1:GetChildren()) do
+    if b:IsA("Frame") then
+        local lk = b:FindFirstChildWhichIsA("TextLabel")
+        if lk and lk:GetAttribute("LocKey") == "look_glint" then
+            local btn = b:FindFirstChildWhichIsA("TextButton")
+            if btn then
+                btn.MouseButton1Click:Connect(function()
+                    mainStroke.Transparency = Config.glass_glint and 0.86 or 1
+                end)
+            end
+        end
     end
 end
 
@@ -996,12 +1006,13 @@ local function updateWaypoints()
             mk("TextLabel", { Size=UDim2.new(1,0,1,0), BackgroundTransparency=1, Text=wp.text, TextColor3=Config.accent, Font=FB, TextSize=14 }, bb)
         end
     elseif not Config.waypoints and waypointFolder then
-        waypointFolder:Destroy(); waypointFolder = nil
+        waypointFolder:Destroy()
+        waypointFolder = nil
     end
 end
 task.spawn(function() while task.wait(1) do updateWaypoints() end end)
 
--- ЗАПУСК
+-- ЗАПУСК: ШАГ 1 -> ШАГ 2 -> ШАГ 3
 local function startMenu()
     main.Visible = true
     main.BackgroundTransparency = 1
@@ -1022,7 +1033,10 @@ local function showSplash()
         done = true
         tween(splashCard, 0.3, { BackgroundTransparency = 1, Position = UDim2.new(0.5, 0, 0.5, -40) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
         tween(splashBg, 0.3, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-        task.delay(0.34, function() splashGui:Destroy(); startMenu() end)
+        task.delay(0.34, function()
+            splashGui:Destroy()
+            startMenu()
+        end)
     end
     sEnter.MouseButton1Click:Connect(finish)
     task.delay(3.0, finish)
@@ -1033,7 +1047,10 @@ confirmBtn.MouseButton1Click:Connect(function()
     refreshLanguage()
     tween(langCard, 0.3, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
     tween(langStroke, 0.3, { Transparency = 1 })
-    task.delay(0.32, function() langGui:Destroy(); showSplash() end)
+    task.delay(0.32, function()
+        langGui:Destroy()
+        showSplash()
+    end)
 end)
 
 refreshLanguage()
