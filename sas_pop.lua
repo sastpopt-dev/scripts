@@ -1,1090 +1,2652 @@
 -- ============================================================
--- SusPop Studio · sAs_pop PREMIUM v3.1 — ALL FUNCTIONS
+-- sAs_pop PREMIUM v6.0 — PART 1: CORE
+-- ============================================================
+-- Этот модуль содержит:
+--   * Сервисы Roblox
+--   * Глобальную таблицу sAs
+--   * Конфигурацию (Config)
+--   * Локализацию (L / tr)
+--   * Утилиты (mk, corner, stroke, gradient, tw, addBtnFx, makeDraggable)
+--   * Создание корневых ScreenGui и главного окна
+--   * Сайдбар с навигацией
+--   * Топбар с поиском и кнопками закрытия/минимизации
+--   * Плавное открытие/закрытие меню
 -- ============================================================
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 local HttpService = game:GetService("HttpService")
+local TweenService = game:GetService("TweenService")
+local Stats = game:GetService("Stats")
 
-local LP  = Players.LocalPlayer
-local RS  = RunService
-local TS  = TweenService
-local UIS = UserInputService
-local FB  = Enum.Font.GothamBold
-local FM  = Enum.Font.GothamMedium
-local FR  = Enum.Font.Gotham
+local LP = Players.LocalPlayer
+local CAM = Workspace.CurrentCamera
 
-local PARENT = (function()
+-- Глобальная таблица для шаринга между частями
+sAs = sAs or {}
+sAs.Services = {
+    Players = Players,
+    RunService = RunService,
+    UserInputService = UserInputService,
+    CoreGui = CoreGui,
+    Lighting = Lighting,
+    Workspace = Workspace,
+    HttpService = HttpService,
+    TweenService = TweenService,
+    Stats = Stats,
+    LP = LP,
+    CAM = CAM,
+}
+
+-- Определяем родителя для GUI
+local GUIPARENT = (function()
     local ok, cg = pcall(function() return CoreGui end)
     if ok and cg then return cg end
     return LP:WaitForChild("PlayerGui")
 end)()
+sAs.GUIPARENT = GUIPARENT
 
-for _, g in ipairs(PARENT:GetChildren()) do
-    if g:IsA("ScreenGui") and g.Name:sub(1, 6) == "sAs_pop" then g:Destroy() end
+-- Удаляем старые версии
+for _, g in ipairs(GUIPARENT:GetChildren()) do
+    if g:IsA("ScreenGui") and g.Name:sub(1, 6) == "sAs_pop" then
+        pcall(function() g:Destroy() end)
+    end
 end
 
-local hasFS = (typeof(writefile) == "function") and (typeof(readfile) == "function")
+sAs.hasFS = (typeof(writefile) == "function") and (typeof(readfile) == "function")
+sAs.alive = true
 
-local LOC = {
+-- ================= CONFIG =================
+sAs.Config = {
+    -- UI
+    accent = Color3.fromRGB(239, 68, 68),
+    accent2 = Color3.fromRGB(255, 140, 90),
+    bg = Color3.fromRGB(13, 13, 19),
+    theme = "glass",
+    corner = 24,
+    glass = 8,
+    menu_scale = 100,
+    language = "RU",
+    hud_visible = true,
+
+    -- ESP
+    esp_players = true,
+    esp_monsters = true,
+    esp_loot = false,
+    esp_sellers = false,
+    esp_crates = false,
+    esp_box = true,
+    esp_bg = true,
+    esp_glow = true,
+    esp_health = true,
+    esp_name = true,
+    esp_dist = true,
+    esp_hp_text = true,
+    esp_skeleton = true,
+    esp_tracers = true,
+    tracer_pos = 1,
+    tracer_thick = 1.4,
+    skel_thick = 1.4,
+    box_thick = 1.6,
+    esp_size = 100,
+    esp_max_dist = 1000,
+    esp_team_check = false,
+    waypoints = false,
+    waypoint_radius = 170,
+
+    -- Chams
+    chams = true,
+    chams_players = true,
+    chams_monsters = false,
+    chams_range = 500,
+    chams_max = 28,
+    chams_fill_trans = 55,
+    chams_outline = true,
+    chams_on_top = true,
+    chams_health_color = false,
+
+    -- World / Camera
+    fullbright = false,
+    light_brightness = 3,
+    cam_fov = 90,
+
+    -- Aim
+    aim = false,
+    aim_players = true,
+    aim_monsters = false,
+    aim_part = 1,
+    aim_hold = false,
+    aim_circle = true,
+    aim_fov = 90,
+    aim_smooth = 8,
+    aim_max_dist = 500,
+    aim_vis_check = false,
+    aim_team_check = false,
+
+    -- Misc
+    speedhack = false,
+    speed = 24,
+    jumphack = false,
+    jump_power = 80,
+    inf_jump = false,
+    noclip = false,
+    fly = false,
+    fly_speed = 60,
+}
+
+local Config = sAs.Config
+
+-- ================= LOCALIZATION =================
+sAs.L = {
     RU = {
-        lang_title="Выберите язык", lang_sub="Выберите предпочитаемый язык интерфейса",
-        welcome="Вас приветствует SusPop Studio", welcome_sub="Премиальный интерфейс успешно загружен",
-        enter="Войти в меню", confirm="Подтвердить",
-        tabs={home="Главная", visuals="Визуал", aim="Аим", misc="Прочее", configs="Конфиги", settings="Настройки"},
-        home_title="Главная", home_profile="ПРОФИЛЬ", home_quick="БЫСТРЫЕ ДЕЙСТВИЯ",
-        home_prem="Premium | активен", home_active="активные", home_fps="FPS", home_ping="ms",
-        q_panic="Panic Key - выгрузить всё", q_reset="Сбросить настройки", q_save="Сохранить конфиг",
-        grp_esp="ESP", grp_chams="CHAMS", grp_world="МИР", grp_camera="КАМЕРА",
-        grp_aim="АИМ", grp_move="ДВИЖЕНИЕ",
-        grp_cfg="МЕНЕДЖЕР КОНФИГОВ", grp_io="ЭКСПОРТ / ИМПОРТ",
-        grp_look="ВНЕШНИЙ ВИД И СТЕКЛО", grp_ui="ИНТЕРФЕЙС И УПРАВЛЕНИЕ", grp_color="ЦВЕТА И ТЕМА",
-        esp_players="ESP игроки", esp_monsters="ESP монстры", esp_loot="ESP лут", esp_sellers="ESP продавцы", esp_size="Размер ESP",
-        chams_en="Включить Chams", chams_pl="Chams игроки", chams_mon="Chams монстры", chams_range="Дальность",
-        world_boxes="ESP ящики", world_marks="Метки", world_fb="FullBright", camera_fov="FOV",
-        aim_en="Включить аим", aim_circle="Круг аима", aim_smooth="Плавность", aim_fov="FOV",
-        move_speed="Спидхак", move_speed_v="Скорость", move_noclip="NoClip",
-        cfg_name="Название конфига...", cfg_save="Сохранить", cfg_create="+ Создать конфиг", cfg_load="Загрузить", cfg_del="Удалить",
-        io_export="Экспорт в буфер обмена", io_import="Импорт из буфера",
-        look_alpha="Прозрачность фона", look_blur="Сила размытия (Blur)", look_corner="Скругление углов", look_glint="Стеклянные блики (рамки)",
-        ui_scale="Масштаб меню", ui_key="Назначить клавишу...", ui_hud="Показывать HUD", ui_lang="Язык",
-        col_accent="АКЦЕНТНЫЙ ЦВЕТ", col_themes="ТЕМЫ",
-        toast_saved="Конфиг сохранён", toast_loaded="Конфиг загружен", toast_exported="JSON в буфере",
-        toast_imported="JSON импортирован", toast_theme="Тема изменена", toast_lang="Язык изменён",
-        toast_reset="Настройки сброшены", toast_deleted="Конфиг удалён",
+        home="Главная", visuals="Визуал", aim="Аим", misc="Прочее", configs="Конфиги", settings="Настройки",
+        search="Поиск функций...", profile="ПРОФИЛЬ", premium="Premium • активен", active="активно", fps="FPS", ping="ms",
+        quick="БЫСТРЫЕ ДЕЙСТВИЯ", panic="⚠  Паник Кей — выгрузить всё", reset="↺  Сбросить всё", save="▣  Сохранить конфиг",
+        esp_card="ESP • СУЩНОСТИ", esp_players="ESP игроки", esp_monsters="ESP монстры", esp_loot="ESP лут",
+        esp_sellers="ESP продавцы", esp_crates="ESP ящики", esp_box="Рамка", esp_bg="Фон-плашка", esp_glow="Градиент-свечение",
+        esp_health="Полоска HP", esp_name="Ник", esp_dist="Дистанция", esp_hp_text="Текст HP", esp_skeleton="Скелет (из игры)",
+        esp_tracers="Трейсеры", tracer_pos="Позиция трейсера", tracer_thick="Толщина трейсера", skel_thick="Толщина скелета",
+        box_thick="Толщина рамки", esp_size="Размер ESP", esp_max_dist="Макс. дистанция ESP", esp_team_check="Игнор тиммейтов",
+        waypoints="Оффскрин стрелки (Waypoints)", waypoint_radius="Радиус стрелок",
+        chams_card="CHAMS & ПОДСВЕТКА", chams_en="Включить Chams", chams_pl="Chams игроки", chams_mon="Chams монстры",
+        chams_range="Дальность Chams", chams_max="Лимит целей Chams", chams_fill="Прозрачность заливки", chams_outline="Контур Chams",
+        chams_ontop="Поверх всего (AlwaysOnTop)", chams_hp="Цвет по HP",
+        world_card="МИР И КАМЕРА", fullbright="FullBright", light_bright="Яркость мира", cam_fov="FOV камеры",
+        style_card="СТИЛЬ ВИЗУАЛОВ", style_acc="Акцент ESP / Chams",
+        aim_card="АИМ", aim_en="Включить аим", aim_pl="Цели: игроки", aim_mon="Цели: монстры", aim_part="Часть тела",
+        aim_hold="Режим удержания (Hold)", aim_circle="Круг FOV", aim_fov="FOV аима", aim_smooth="Плавность",
+        aim_max_dist="Макс. дистанция аима", aim_vis="Проверка видимости", aim_team="Игнор тиммейтов",
+        misc_card="ДВИЖЕНИЕ", speedhack="Спидхак", speed="Скорость", jumphack="Прыжок (JumpPower)", jump_power="Сила прыжка",
+        inf_jump="Infinite Jump", noclip="NoClip", fly="Fly (полёт)", fly_speed="Скорость полёта",
+        cfg_card="МЕНЕДЖЕР КОНФИГОВ", cfg_ph="Название конфига...", cfg_load="Загрузить", cfg_del="Удалить",
+        cfg_create="+ Создать конфиг", io_card="ЭКСПОРТ / ИМПОРТ", io_exp="Экспорт в буфер", io_imp="Импорт из буфера",
+        look_card="ВНЕШНИЙ ВИД И СТЕКЛО", look_glass="Прозрачность фона", look_corner="Скругление углов",
+        look_scale="Масштаб меню", theme_card="ТЕМА И АКЦЕНТ", theme_lbl="ТЕМА ОФОРМЛЕНИЯ", accent_lbl="АКЦЕНТНЫЙ ЦВЕТ",
+        ui_card="ИНТЕРФЕЙС", ui_hud="Показывать HUD", ui_lang="Язык",
+        t_low="Низ экрана", t_center="Центр экрана", t_top="Верх экрана",
+        p_head="Голова", p_torso="Торс", p_near="Ближайшая",
+        th_glass="Glass", th_midnight="Midnight", th_crimson="Crimson", th_dark="Dark", th_light="Light",
+        rus="Русский", eng="English",
     },
-EN = {
-    lang_title="Select Language", lang_sub="Choose your preferred interface language",
-    welcome="Welcome to SusPop Studio", welcome_sub="Premium interface loaded successfully",
-    enter="Enter Menu", confirm="Confirm",
-    tabs={home="Home", visuals="Visuals", aim="Aim", misc="Misc", configs="Configs", settings="Settings"},
-    home_title="Home", home_profile="PROFILE", home_quick="QUICK ACTIONS",
-    home_prem="Premium | active", home_active="active", home_fps="FPS", home_ping="ms",
-    q_panic="Panic Key - unload all", q_reset="Reset settings", q_save="Save config",
-    grp_esp="ESP", grp_chams="CHAMS", grp_world="WORLD", grp_camera="CAMERA",
-    grp_aim="AIM", grp_move="MOVEMENT",
-    grp_cfg="CONFIG MANAGER", grp_io="EXPORT / IMPORT",
-    grp_look="APPEARANCE & GLASS", grp_ui="INTERFACE & CONTROLS", grp_color="COLORS & THEME",
-    esp_players="ESP players", esp_monsters="ESP monsters", esp_loot="ESP loot", esp_sellers="ESP sellers", esp_size="ESP size",
-    chams_en="Enable Chams", chams_pl="Chams players", chams_mon="Chams monsters", chams_range="Range",
-    world_boxes="ESP boxes", world_marks="Waypoints", world_fb="FullBright", camera_fov="FOV",
-    aim_en="Enable aim", aim_circle="Aim circle", aim_smooth="Smoothness", aim_fov="FOV",
-    move_speed="Speedhack", move_speed_v="Speed", move_noclip="NoClip",
-    cfg_name="Config name...", cfg_save="Save", cfg_create="+ Create config", cfg_load="Load", cfg_del="Delete",
-    io_export="Export to clipboard", io_import="Import from clipboard",
-    look_alpha="Background opacity", look_blur="Blur strength", look_corner="Corner radius", look_glint="Glass glints (borders)",
-    ui_scale="Menu scale", ui_key="Assign key...", ui_hud="Show HUD", ui_lang="Language",
-    col_accent="ACCENT COLOR", col_themes="THEMES",
-    toast_saved="Config saved", toast_loaded="Config loaded", toast_exported="JSON copied",
-    toast_imported="JSON imported", toast_theme="Theme changed", toast_lang="Language changed",
-    toast_reset="Settings reset", toast_deleted="Config deleted",
-},
-DE = {
-    lang_title="Sprache auswählen", lang_sub="Wählen Sie Ihre bevorzugte Sprache",
-    welcome="Willkommen bei SusPop Studio", welcome_sub="Premium-Oberfläche erfolgreich geladen",
-    enter="Menü betreten", confirm="Bestätigen",
-    tabs={home="Start", visuals="Visuell", aim="Aim", misc="Sonstiges", configs="Konfigs", settings="Einstellungen"},
-    home_title="Start", home_profile="PROFIL", home_quick="SCHNELLE AKTIONEN",
-    home_prem="Premium | aktiv", home_active="aktiv", home_fps="FPS", home_ping="ms",
-    q_panic="Panic Key - alles entladen", q_reset="Einstellungen zurücksetzen", q_save="Konfig speichern",
-    grp_esp="ESP", grp_chams="CHAMS", grp_world="WELT", grp_camera="KAMERA",
-    grp_aim="AIM", grp_move="BEWEGUNG",
-    grp_cfg="KONFIG-MANAGER", grp_io="EXPORT / IMPORT",
-    grp_look="AUSSEHEN & GLAS", grp_ui="OBERFLÄCHE & STEUERUNG", grp_color="FARBEN & DESIGN",
-    esp_players="ESP Spieler", esp_monsters="ESP Monster", esp_loot="ESP Loot", esp_sellers="ESP Verkäufer", esp_size="ESP-Größe",
-    chams_en="Chams aktivieren", chams_pl="Chams Spieler", chams_mon="Chams Monster", chams_range="Reichweite",
-    world_boxes="ESP Kisten", world_marks="Markierungen", world_fb="FullBright", camera_fov="FOV",
-    aim_en="Aim aktivieren", aim_circle="Aim-Kreis", aim_smooth="Glättung", aim_fov="FOV",
-    move_speed="Speedhack", move_speed_v="Geschwindigkeit", move_noclip="NoClip",
-    cfg_name="Konfig-Name...", cfg_save="Speichern", cfg_create="+ Konfig erstellen", cfg_load="Laden", cfg_del="Löschen",
-    io_export="In Zwischenablage kopieren", io_import="Aus Zwischenablage importieren",
-    look_alpha="Hintergrund-Deckkraft", look_blur="Unschärfe", look_corner="Eckenradius", look_glint="Glas-Glanz (Rahmen)",
-    ui_scale="Menüskalierung", ui_key="Taste zuweisen...", ui_hud="HUD anzeigen", ui_lang="Sprache",
-    col_accent="AKZENTFARBE", col_themes="THEMEN",
-    toast_saved="Konfig gespeichert", toast_loaded="Konfig geladen", toast_exported="JSON kopiert",
-    toast_imported="JSON importiert", toast_theme="Design geändert", toast_lang="Sprache geändert",
-    toast_reset="Einstellungen zurückgesetzt", toast_deleted="Konfig gelöscht",
-},
-    ES = {
-        lang_title="Seleccionar idioma", lang_sub="Elige tu idioma preferido",
-        welcome="Bienvenido a SusPop Studio", welcome_sub="Interfaz premium cargada correctamente",
-        enter="Entrar al menú", confirm="Confirmar",
-        tabs={home="Inicio", visuals="Visual", aim="Aim", misc="Varios", configs="Configs", settings="Ajustes"},
-        home_title="Inicio", home_profile="PERFIL", home_quick="ACCIONES RÁPIDAS",
-        home_prem="Premium | activo", home_active="activos", home_fps="FPS", home_ping="ms",
-        q_panic="Panic Key - descargar todo", q_reset="Restablecer ajustes", q_save="Guardar config",
-        grp_esp="ESP", grp_chams="CHAMS", grp_world="MUNDO", grp_camera="CÁMARA",
-        grp_aim="AIM", grp_move="MOVIMIENTO",
-        grp_cfg="GESTOR DE CONFIGS", grp_io="EXPORTAR / IMPORTAR",
-        grp_look="APARIENCIA Y CRISTAL", grp_ui="INTERFAZ Y CONTROLES", grp_color="COLORES Y TEMA",
-        esp_players="ESP jugadores", esp_monsters="ESP monstruos", esp_loot="ESP botín", esp_sellers="ESP vendedores", esp_size="Tamaño ESP",
-        chams_en="Activar Chams", chams_pl="Chams jugadores", chams_mon="Chams monstruos", chams_range="Alcance",
-        world_boxes="ESP cajas", world_marks="Marcadores", world_fb="FullBright", camera_fov="FOV",
-        aim_en="Activar aim", aim_circle="Círculo de aim", aim_smooth="Suavidad", aim_fov="FOV",
-        move_speed="Speedhack", move_speed_v="Velocidad", move_noclip="NoClip",
-        cfg_name="Nombre de config...", cfg_save="Guardar", cfg_create="+ Crear config", cfg_load="Cargar", cfg_del="Eliminar",
-        io_export="Exportar al portapapeles", io_import="Importar del portapapeles",
-        look_alpha="Opacidad del fondo", look_blur="Intensidad de desenfoque", look_corner="Radio de esquinas", look_glint="Brillo de cristal (bordes)",
-        ui_scale="Escala del menú", ui_key="Asignar tecla...", ui_hud="Mostrar HUD", ui_lang="Idioma",
-        col_accent="COLOR DE ACENTO", col_themes="TEMAS",
-        toast_saved="Config guardada", toast_loaded="Config cargada", toast_exported="JSON copiado",
-        toast_imported="JSON importado", toast_theme="Tema cambiado", toast_lang="Idioma cambiado",
-        toast_reset="Ajustes restablecidos", toast_deleted="Config eliminada",
-    },
+    EN = {
+        home="Home", visuals="Visuals", aim="Aim", misc="Misc", configs="Configs", settings="Settings",
+        search="Search features...", profile="PROFILE", premium="Premium • active", active="active", fps="FPS", ping="ms",
+        quick="QUICK ACTIONS", panic="⚠  Panic Key — unload all", reset="↺  Reset all", save="▣  Save config",
+        esp_card="ESP • ENTITIES", esp_players="ESP players", esp_monsters="ESP monsters", esp_loot="ESP loot",
+        esp_sellers="ESP sellers", esp_crates="ESP crates", esp_box="Box", esp_bg="Box fill", esp_glow="Gradient glow",
+        esp_health="HP bar", esp_name="Name", esp_dist="Distance", esp_hp_text="HP text", esp_skeleton="Skeleton (in-game)",
+        esp_tracers="Tracers", tracer_pos="Tracer origin", tracer_thick="Tracer thickness", skel_thick="Skeleton thickness",
+        box_thick="Box thickness", esp_size="ESP size", esp_max_dist="ESP max distance", esp_team_check="Ignore teammates",
+        waypoints="Off-screen waypoints", waypoint_radius="Waypoint radius",
+        chams_card="CHAMS & HIGHLIGHT", chams_en="Enable Chams", chams_pl="Chams players", chams_mon="Chams monsters",
+        chams_range="Chams range", chams_max="Chams target limit", chams_fill="Fill transparency", chams_outline="Chams outline",
+        chams_ontop="AlwaysOnTop", chams_hp="Health-based color",
+        world_card="WORLD & CAMERA", fullbright="FullBright", light_bright="World brightness", cam_fov="Camera FOV",
+        style_card="VISUAL STYLE", style_acc="ESP / Chams accent",
+        aim_card="AIMBOT", aim_en="Enable aim", aim_pl="Target: players", aim_mon="Target: monsters", aim_part="Hit part",
+        aim_hold="Hold mode", aim_circle="FOV circle", aim_fov="Aim FOV", aim_smooth="Smoothness",
+        aim_max_dist="Aim max distance", aim_vis="Visibility check", aim_team="Ignore teammates",
+        misc_card="MOVEMENT", speedhack="Speedhack", speed="Speed", jumphack="JumpPower override", jump_power="Jump power",
+        inf_jump="Infinite Jump", noclip="NoClip", fly="Fly", fly_speed="Fly speed",
+        cfg_card="CONFIG MANAGER", cfg_ph="Config name...", cfg_load="Load", cfg_del="Delete",
+        cfg_create="+ Create config", io_card="EXPORT / IMPORT", io_exp="Export to clipboard", io_imp="Import from clipboard",
+        look_card="APPEARANCE & GLASS", look_glass="Background opacity", look_corner="Corner radius",
+        look_scale="Menu scale", theme_card="THEME & ACCENT", theme_lbl="THEME", accent_lbl="ACCENT COLOR",
+        ui_card="INTERFACE", ui_hud="Show HUD", ui_lang="Language",
+        t_low="Bottom", t_center="Center", t_top="Top",
+        p_head="Head", p_torso="Torso", p_near="Nearest",
+        th_glass="Glass", th_midnight="Midnight", th_crimson="Crimson", th_dark="Dark", th_light="Light",
+        rus="Русский", eng="English",
+    }
 }
 
-local Config = {
-    language="RU", theme="glass", accent=Color3.fromRGB(124,92,255),
-    glass_alpha=5, glass_blur=20, corner=24, menu_scale=100,
-    glass_glint=true, hud_visible=true,
-    esp_players=true, esp_monsters=true, esp_loot=false, esp_sellers=false, esp_size=100,
-    chams=true, chams_players=true, chams_monsters=false, chams_range=500,
-    esp_boxes=true, waypoints=false, fullbright=false,
-    aim=false, aim_circle=true, aim_smooth=1, aim_fov=90,
-    speedhack=false, speed=22, noclip=false,
-}
-
-local THEMES = {
-    glass = { bg=Color3.fromRGB(16,18,26), bgT=0.14, cardBg=Color3.fromRGB(255,255,255), cardT=0.955, text=Color3.fromRGB(245,247,252), muted=Color3.fromRGB(140,146,165), accent=Color3.fromRGB(124,92,255), corner=24, activeBg=Color3.fromRGB(124,92,255), activeT=0.82, sideBg=Color3.fromRGB(255,255,255), sideT=0.985 },
-    liquid = { bg=Color3.fromRGB(28,34,48), bgT=0.32, cardBg=Color3.fromRGB(255,255,255), cardT=0.88, text=Color3.fromRGB(245,247,252), muted=Color3.fromRGB(170,178,200), accent=Color3.fromRGB(94,168,255), corner=22, activeBg=Color3.fromRGB(94,168,255), activeT=0.78, sideBg=Color3.fromRGB(255,255,255), sideT=0.92 },
-    dark = { bg=Color3.fromRGB(8,9,14), bgT=0.04, cardBg=Color3.fromRGB(20,22,32), cardT=0.10, text=Color3.fromRGB(240,242,250), muted=Color3.fromRGB(120,126,145), accent=Color3.fromRGB(56,189,248), corner=12, activeBg=Color3.fromRGB(56,189,248), activeT=0.80, sideBg=Color3.fromRGB(20,22,32), sideT=0.20 },
-    light = { bg=Color3.fromRGB(230,233,245), bgT=0.10, cardBg=Color3.fromRGB(255,255,255), cardT=0.10, text=Color3.fromRGB(20,24,38), muted=Color3.fromRGB(96,106,130), accent=Color3.fromRGB(124,58,237), corner=18, activeBg=Color3.fromRGB(124,58,237), activeT=0.85, sideBg=Color3.fromRGB(245,247,255), sideT=0.20 },
-    midnight = { bg=Color3.fromRGB(4,5,12), bgT=0.04, cardBg=Color3.fromRGB(14,15,30), cardT=0.12, text=Color3.fromRGB(240,246,255), muted=Color3.fromRGB(130,145,185), accent=Color3.fromRGB(167,139,250), corner=16, activeBg=Color3.fromRGB(167,139,250), activeT=0.78, sideBg=Color3.fromRGB(14,15,30), sideT=0.15 },
-    crimson = { bg=Color3.fromRGB(20,6,10), bgT=0.10, cardBg=Color3.fromRGB(40,10,18), cardT=0.15, text=Color3.fromRGB(255,240,245), muted=Color3.fromRGB(200,140,160), accent=Color3.fromRGB(239,68,68), corner=18, activeBg=Color3.fromRGB(239,68,68), activeT=0.82, sideBg=Color3.fromRGB(40,10,18), sideT=0.20 },
-    ice = { bg=Color3.fromRGB(10,20,30), bgT=0.10, cardBg=Color3.fromRGB(20,40,60), cardT=0.15, text=Color3.fromRGB(230,245,255), muted=Color3.fromRGB(150,190,220), accent=Color3.fromRGB(56,189,248), corner=20, activeBg=Color3.fromRGB(56,189,248), activeT=0.80, sideBg=Color3.fromRGB(20,40,60), sideT=0.20 },
-}
-    ES = {
-        lang_title="Seleccionar idioma", lang_sub="Elige tu idioma preferido",
-        welcome="Bienvenido a SusPop Studio", welcome_sub="Interfaz premium cargada correctamente",
-        enter="Entrar al menú", confirm="Confirmar",
-        tabs={home="Inicio", visuals="Visual", aim="Aim", misc="Varios", configs="Configs", settings="Ajustes"},
-        home_title="Inicio", home_profile="PERFIL", home_quick="ACCIONES RÁPIDAS",
-        home_prem="Premium | activo", home_active="activos", home_fps="FPS", home_ping="ms",
-        q_panic="Panic Key - descargar todo", q_reset="Restablecer ajustes", q_save="Guardar config",
-        grp_esp="ESP", grp_chams="CHAMS", grp_world="MUNDO", grp_camera="CÁMARA",
-        grp_aim="AIM", grp_move="MOVIMIENTO",
-        grp_cfg="GESTOR DE CONFIGS", grp_io="EXPORTAR / IMPORTAR",
-        grp_look="APARIENCIA Y CRISTAL", grp_ui="INTERFAZ Y CONTROLES", grp_color="COLORES Y TEMA",
-        esp_players="ESP jugadores", esp_monsters="ESP monstruos", esp_loot="ESP botín", esp_sellers="ESP vendedores", esp_size="Tamaño ESP",
-        chams_en="Activar Chams", chams_pl="Chams jugadores", chams_mon="Chams monstruos", chams_range="Alcance",
-        world_boxes="ESP cajas", world_marks="Marcadores", world_fb="FullBright", camera_fov="FOV",
-        aim_en="Activar aim", aim_circle="Círculo de aim", aim_smooth="Suavidad", aim_fov="FOV",
-        move_speed="Speedhack", move_speed_v="Velocidad", move_noclip="NoClip",
-        cfg_name="Nombre de config...", cfg_save="Guardar", cfg_create="+ Crear config", cfg_load="Cargar", cfg_del="Eliminar",
-        io_export="Exportar al portapapeles", io_import="Importar del portapapeles",
-        look_alpha="Opacidad del fondo", look_blur="Intensidad de desenfoque", look_corner="Radio de esquinas", look_glint="Brillo de cristal (bordes)",
-        ui_scale="Escala del menú", ui_key="Asignar tecla...", ui_hud="Mostrar HUD", ui_lang="Idioma",
-        col_accent="COLOR DE ACENTO", col_themes="TEMAS",
-        toast_saved="Config guardada", toast_loaded="Config cargada", toast_exported="JSON copiado",
-        toast_imported="JSON importado", toast_theme="Tema cambiado", toast_lang="Idioma cambiado",
-        toast_reset="Ajustes restablecidos", toast_deleted="Config eliminada",
-    },
-}
-
-local Config = {
-    language="RU", theme="glass", accent=Color3.fromRGB(124,92,255),
-    glass_alpha=5, glass_blur=20, corner=24, menu_scale=100,
-    glass_glint=true, hud_visible=true,
-    esp_players=true, esp_monsters=true, esp_loot=false, esp_sellers=false, esp_size=100,
-    chams=true, chams_players=true, chams_monsters=false, chams_range=500,
-    esp_boxes=true, waypoints=false, fullbright=false,
-    aim=false, aim_circle=true, aim_smooth=1, aim_fov=90,
-    speedhack=false, speed=22, noclip=false,
-}
-
-local THEMES = {
-    glass = { bg=Color3.fromRGB(16,18,26), bgT=0.14, cardBg=Color3.fromRGB(255,255,255), cardT=0.955, text=Color3.fromRGB(245,247,252), muted=Color3.fromRGB(140,146,165), accent=Color3.fromRGB(124,92,255), corner=24, activeBg=Color3.fromRGB(124,92,255), activeT=0.82, sideBg=Color3.fromRGB(255,255,255), sideT=0.985 },
-    liquid = { bg=Color3.fromRGB(28,34,48), bgT=0.32, cardBg=Color3.fromRGB(255,255,255), cardT=0.88, text=Color3.fromRGB(245,247,252), muted=Color3.fromRGB(170,178,200), accent=Color3.fromRGB(94,168,255), corner=22, activeBg=Color3.fromRGB(94,168,255), activeT=0.78, sideBg=Color3.fromRGB(255,255,255), sideT=0.92 },
-    dark = { bg=Color3.fromRGB(8,9,14), bgT=0.04, cardBg=Color3.fromRGB(20,22,32), cardT=0.10, text=Color3.fromRGB(240,242,250), muted=Color3.fromRGB(120,126,145), accent=Color3.fromRGB(56,189,248), corner=12, activeBg=Color3.fromRGB(56,189,248), activeT=0.80, sideBg=Color3.fromRGB(20,22,32), sideT=0.20 },
-    light = { bg=Color3.fromRGB(230,233,245), bgT=0.10, cardBg=Color3.fromRGB(255,255,255), cardT=0.10, text=Color3.fromRGB(20,24,38), muted=Color3.fromRGB(96,106,130), accent=Color3.fromRGB(124,58,237), corner=18, activeBg=Color3.fromRGB(124,58,237), activeT=0.85, sideBg=Color3.fromRGB(245,247,255), sideT=0.20 },
-    midnight = { bg=Color3.fromRGB(4,5,12), bgT=0.04, cardBg=Color3.fromRGB(14,15,30), cardT=0.12, text=Color3.fromRGB(240,246,255), muted=Color3.fromRGB(130,145,185), accent=Color3.fromRGB(167,139,250), corner=16, activeBg=Color3.fromRGB(167,139,250), activeT=0.78, sideBg=Color3.fromRGB(14,15,30), sideT=0.15 },
-    crimson = { bg=Color3.fromRGB(20,6,10), bgT=0.10, cardBg=Color3.fromRGB(40,10,18), cardT=0.15, text=Color3.fromRGB(255,240,245), muted=Color3.fromRGB(200,140,160), accent=Color3.fromRGB(239,68,68), corner=18, activeBg=Color3.fromRGB(239,68,68), activeT=0.82, sideBg=Color3.fromRGB(40,10,18), sideT=0.20 },
-    ice = { bg=Color3.fromRGB(10,20,30), bgT=0.10, cardBg=Color3.fromRGB(20,40,60), cardT=0.15, text=Color3.fromRGB(230,245,255), muted=Color3.fromRGB(150,190,220), accent=Color3.fromRGB(56,189,248), corner=20, activeBg=Color3.fromRGB(56,189,248), activeT=0.80, sideBg=Color3.fromRGB(20,40,60), sideT=0.20 },
-}
-local Theme = { Windows={}, Cards={}, Strokes={}, Accents={}, AccentStrokes={}, Corners={}, MainTexts={}, MutedTexts={}, LocTexts={}, SliderFills={} }
-local function reg(list, i) table.insert(list, i); return i end
-local function bindLoc(obj, key) obj:SetAttribute("LocKey", key); reg(Theme.LocTexts, obj); return obj end
-
-local function tween(inst, t, props, style, dir)
-    local tw = TS:Create(inst, TweenInfo.new(t or 0.22, style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out), props)
-    tw:Play(); return tw
-end
-local function mk(class, props, parent)
-    local i = Instance.new(class)
-    for k, v in pairs(props or {}) do i[k] = v end
-    if parent then i.Parent = parent end
-    return i
-end
-local function corner(p, r)
-    local c = mk("UICorner", {}, p); c.CornerRadius = UDim.new(0, r or 12); return c
-end
-local function stroke(p, col, tr, th)
-    return mk("UIStroke", { Color = col or Color3.fromRGB(255,255,255), Transparency = tr or 0.88, Thickness = th or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, p)
-end
-local function rgbGrad(p, rot)
-    return mk("UIGradient", { Rotation = rot or 0, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(124,92,255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(34,211,238)) }) }, p)
+function sAs.tr(key)
+    local t = sAs.L[Config.language] or sAs.L.RU
+    return t[key] or key
 end
 
-local function resolveLoc(key)
-    if not key then return "" end
-    local loc = LOC[Config.language] or LOC.RU
-    local cur = loc
-    for part in string.gmatch(key, "[^%.]+") do
-        if type(cur) == "table" and cur[part] ~= nil then cur = cur[part] else return key end
-    end
-    return tostring(cur)
+sAs.langRefs = {}
+function sAs.regText(obj, key)
+    table.insert(sAs.langRefs, { obj = obj, key = key })
+    return obj
 end
 
-local toastGui = mk("ScreenGui", { Name="sAs_pop_Toasts", ResetOnSpawn=false, DisplayOrder=99999, IgnoreGuiInset=true }, PARENT)
-local toastHolder = mk("Frame", { Size=UDim2.new(0,320,1,-20), Position=UDim2.new(1,-340,0,14), BackgroundTransparency=1 }, toastGui)
-mk("UIListLayout", { Padding=UDim.new(0,8), VerticalAlignment=Enum.VerticalAlignment.Top, HorizontalAlignment=Enum.HorizontalAlignment.Right, SortOrder=Enum.SortOrder.LayoutOrder }, toastHolder)
+-- ================= HELPERS =================
+function sAs.mk(class, props, parent)
+    local o = Instance.new(class)
+    for k, v in pairs(props or {}) do o[k] = v end
+    if parent then o.Parent = parent end
+    return o
+end
 
-local function showToast(key, accent)
-    local text = resolveLoc(key)
-    local card = mk("Frame", { Size=UDim2.new(1,0,0,48), Position=UDim2.new(1,60,0,0), BackgroundColor3=Color3.fromRGB(16,19,30), BackgroundTransparency=0.12, BorderSizePixel=0, ClipsDescendants=true }, toastHolder)
-    corner(card, 12); stroke(card, accent or Config.accent, 0.45, 1.2)
-    local d = mk("Frame", { Size=UDim2.new(0,8,0,8), Position=UDim2.new(0,14,0.5,-4), BackgroundColor3=accent or Config.accent, BorderSizePixel=0 }, card); corner(d, 99)
-    mk("TextLabel", { Size=UDim2.new(1,-40,1,0), Position=UDim2.new(0,30,0,0), BackgroundTransparency=1, Text=text, Font=FM, TextSize=12, TextColor3=Color3.fromRGB(245,247,252), TextXAlignment=Enum.TextXAlignment.Left }, card)
-    tween(card, 0.3, { Position = UDim2.new(0,0,0,0) })
-    task.delay(2.2, function()
-        tween(card, 0.25, { Position = UDim2.new(1,60,0,0), BackgroundTransparency=1 })
-        task.delay(0.28, function() card:Destroy() end)
+function sAs.corner(parent, r)
+    return sAs.mk("UICorner", { CornerRadius = UDim.new(0, r or 14) }, parent)
+end
+
+function sAs.stroke(parent, color, trans, thick)
+    return sAs.mk("UIStroke", {
+        Color = color or Color3.fromRGB(255,255,255),
+        Transparency = trans or 0.85,
+        Thickness = thick or 1,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    }, parent)
+end
+
+function sAs.gradient(parent, c1, c2, rot)
+    return sAs.mk("UIGradient", {
+        Color = ColorSequence.new(c1, c2),
+        Rotation = rot or 0
+    }, parent)
+end
+
+function sAs.tw(obj, t, props, style, dir)
+    if not obj or not obj.Parent then return nil end
+    local ti = TweenInfo.new(t or 0.16, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out)
+    local tween = TweenService:Create(obj, ti, props)
+    tween:Play()
+    return tween
+end
+
+function sAs.addBtnFx(btn)
+    local sc = sAs.mk("UIScale", { Scale = 1 }, btn)
+    btn.MouseEnter:Connect(function() sAs.tw(sc, 0.12, { Scale = 1.03 }) end)
+    btn.MouseLeave:Connect(function() sAs.tw(sc, 0.12, { Scale = 1 }) end)
+    btn.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            sAs.tw(sc, 0.07, { Scale = 0.95 })
+        end
+    end)
+    btn.InputEnded:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            sAs.tw(sc, 0.12, { Scale = 1.03 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+        end
+    end)
+    return sc
+end
+
+function sAs.makeDraggable(frame, handle)
+    local dragging, dragStart, startPos
+    handle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = frame.Position
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local d = input.Position - dragStart
+            frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
     end)
 end
 
--- ШАГ 1: ВЫБОР ЯЗЫКА
-local langGui = mk("ScreenGui", { Name="sAs_pop_Lang", ResetOnSpawn=false, DisplayOrder=10000, IgnoreGuiInset=true }, PARENT)
-local langDim = mk("Frame", { Size=UDim2.new(1,0,1,0), BackgroundColor3=Color3.fromRGB(4,5,10), BackgroundTransparency=0.15, BorderSizePixel=0 }, langGui)
-local langCard = mk("Frame", { AnchorPoint=Vector2.new(0.5,0.5), Position=UDim2.new(0.5,0,0.5,0), Size=UDim2.new(0,480,0,420), BackgroundColor3=Color3.fromRGB(14,17,27), BackgroundTransparency=0.06, BorderSizePixel=0 }, langDim)
-corner(langCard, 22)
-local langStroke = stroke(langCard, Color3.fromRGB(255,255,255), 0.7, 1.4)
-mk("UIGradient", { Color=ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(124,92,255)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(34,211,238)), ColorSequenceKeypoint.new(1, Color3.fromRGB(236,72,153)) }) }, langStroke)
-local lLogo = mk("Frame", { Size=UDim2.new(0,54,0,54), Position=UDim2.new(0.5,-27,0,30), BackgroundColor3=Color3.fromRGB(124,92,255), BorderSizePixel=0 }, langCard)
-corner(lLogo, 16); rgbGrad(lLogo, 45)
-mk("TextLabel", { Size=UDim2.new(1,0,1,0), BackgroundTransparency=1, Text="S", Font=FB, TextSize=26, TextColor3=Color3.new(1,1,1) }, lLogo)
+-- ================= ROOT GUI =================
+sAs.gui = sAs.mk("ScreenGui", {
+    Name = "sAs_pop_Menu",
+    ResetOnSpawn = false,
+    IgnoreGuiInset = true,
+    DisplayOrder = 1500,
+}, GUIPARENT)
 
-bindLoc(mk("TextLabel", { Size=UDim2.new(1,-40,0,30), Position=UDim2.new(0,20,0,100), BackgroundTransparency=1, Text="", Font=FB, TextSize=20, TextColor3=Color3.fromRGB(245,247,252) }, langCard), "lang_title")
-bindLoc(mk("TextLabel", { Size=UDim2.new(1,-40,0,18), Position=UDim2.new(0,20,0,134), BackgroundTransparency=1, Text="", Font=FR, TextSize=12, TextColor3=Color3.fromRGB(148,158,180) }, langCard), "lang_sub")
+sAs.visualGui = sAs.mk("ScreenGui", {
+    Name = "sAs_pop_ESP",
+    ResetOnSpawn = false,
+    IgnoreGuiInset = true,
+    DisplayOrder = 1000,
+}, GUIPARENT)
 
-local langGrid = mk("Frame", { Size=UDim2.new(1,-40,0,130), Position=UDim2.new(0,20,0,172), BackgroundTransparency=1 }, langCard)
-mk("UIGridLayout", { CellSize=UDim2.new(0.48,0,0,60), CellPadding=UDim2.new(0.04,0,0,10), SortOrder=Enum.SortOrder.LayoutOrder }, langGrid)
-local langButtons = {}
-for i, it in ipairs({{code="RU",label="Русский",sub="RU"},{code="EN",label="English",sub="EN"},{code="DE",label="Deutsch",sub="DE"},{code="ES",label="Español",sub="ES"}}) do
-    local b = mk("TextButton", { BackgroundColor3=Color3.fromRGB(24,29,46), BackgroundTransparency=0.25, BorderSizePixel=0, Text="", AutoButtonColor=false, LayoutOrder=i }, langGrid)
-    corner(b, 12)
-    local st = stroke(b, Color3.fromRGB(255,255,255), 0.82, 1)
-    mk("TextLabel", { Size=UDim2.new(1,-12,0,26), Position=UDim2.new(0,8,0,8), BackgroundTransparency=1, Text=it.label, Font=FB, TextSize=14, TextColor3=Color3.fromRGB(245,247,252), TextXAlignment=Enum.TextXAlignment.Left, Active=false }, b)
-    mk("TextLabel", { Size=UDim2.new(1,-12,0,16), Position=UDim2.new(0,8,0,34), BackgroundTransparency=1, Text=it.sub, Font=FM, TextSize=11, TextColor3=Color3.fromRGB(148,158,180), TextXAlignment=Enum.TextXAlignment.Left, Active=false }, b)
-    langButtons[it.code] = { btn=b, stroke=st }
-    b.MouseEnter:Connect(function() tween(b, 0.16, { BackgroundTransparency=0.08 }); st.Transparency=0.3 end)
-    b.MouseLeave:Connect(function() tween(b, 0.16, { BackgroundTransparency=0.25 }); st.Transparency=0.82 end)
-end
+local gui = sAs.gui
+local visualGui = sAs.visualGui
 
-local confirmBtn = bindLoc(mk("TextButton", { AnchorPoint=Vector2.new(0.5,1), Position=UDim2.new(0.5,0,1,-26), Size=UDim2.new(0,220,0,46), BackgroundColor3=Color3.fromRGB(124,92,255), BorderSizePixel=0, Text="", Font=FB, TextSize=14, TextColor3=Color3.new(1,1,1), AutoButtonColor=false }, langCard), "confirm")
-corner(confirmBtn, 12)
-mk("UIGradient", { Color=ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(124,92,255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(34,211,238)) }) }, confirmBtn)
+-- Главное окно
+sAs.main = sAs.mk("Frame", {
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.new(0.5, 0, 0.5, 0),
+    Size = UDim2.new(0, 780, 0, 470),
+    BackgroundColor3 = Config.bg,
+    BackgroundTransparency = Config.glass / 100,
+    BorderSizePixel = 0,
+    ClipsDescendants = true,
+    Visible = true,
+}, gui)
 
-local selectedLang = "RU"
-local function setSel(code)
-    selectedLang = code
-    for c, d in pairs(langButtons) do
-        local a = (c == code)
-        tween(d.stroke, 0.16, { Transparency=a and 0 or 0.82, Color=Color3.new(1,1,1) })
-        tween(d.btn, 0.16, { BackgroundColor3=a and Color3.fromRGB(40,46,70) or Color3.fromRGB(24,29,46) })
+local main = sAs.main
+sAs.mainCorner = sAs.corner(main, Config.corner)
+sAs.mainStroke = sAs.stroke(main, Color3.fromRGB(255,255,255), 0.82, 1.5)
+sAs.mainGrad = sAs.gradient(sAs.mainStroke, Config.accent, Config.accent2, 45)
+sAs.mainScale = sAs.mk("UIScale", { Scale = Config.menu_scale / 100 }, main)
+
+-- ================= SIDEBAR =================
+local sidebar = sAs.mk("Frame", {
+    Size = UDim2.new(0, 150, 1, 0),
+    BackgroundColor3 = Color3.fromRGB(17, 17, 26),
+    BackgroundTransparency = 0.12,
+    BorderSizePixel = 0,
+}, main)
+sAs.sidebar = sidebar
+sAs.corner(sidebar, Config.corner)
+sAs.stroke(sidebar, Color3.fromRGB(255,255,255), 0.92, 1)
+
+local brand = sAs.mk("Frame", {
+    Size = UDim2.new(1, -20, 0, 42),
+    Position = UDim2.new(0, 10, 0, 10),
+    BackgroundTransparency = 1,
+}, sidebar)
+
+local bdot = sAs.mk("Frame", {
+    Size = UDim2.new(0, 22, 0, 22),
+    Position = UDim2.new(0, 0, 0.5, -11),
+    BackgroundColor3 = Config.accent,
+    BorderSizePixel = 0,
+}, brand)
+sAs.bdot = bdot
+sAs.corner(bdot, 7)
+sAs.bdotGrad = sAs.gradient(bdot, Config.accent, Config.accent2, 45)
+
+sAs.mk("TextLabel", {
+    Size = UDim2.new(1,0,1,0),
+    BackgroundTransparency = 1,
+    Text = "S",
+    Font = Enum.Font.GothamBold,
+    TextSize = 11,
+    TextColor3 = Color3.new(1,1,1),
+}, bdot)
+
+sAs.mk("TextLabel", {
+    Size = UDim2.new(1, -28, 0, 14),
+    Position = UDim2.new(0, 28, 0, 4),
+    BackgroundTransparency = 1,
+    Text = "sAs_pop",
+    Font = Enum.Font.GothamBold,
+    TextSize = 14,
+    TextColor3 = Color3.fromRGB(245,247,252),
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, brand)
+
+sAs.mk("TextLabel", {
+    Size = UDim2.new(1, -28, 0, 10),
+    Position = UDim2.new(0, 28, 0, 20),
+    BackgroundTransparency = 1,
+    Text = "PREMIUM",
+    Font = Enum.Font.GothamMedium,
+    TextSize = 8,
+    TextColor3 = Color3.fromRGB(140,146,165),
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, brand)
+
+sAs.navList = sAs.mk("Frame", {
+    Size = UDim2.new(1, -20, 1, -70),
+    Position = UDim2.new(0, 10, 0, 58),
+    BackgroundTransparency = 1,
+}, sidebar)
+
+sAs.pageKeys = {"home","visuals","aim","misc","configs","settings"}
+sAs.navIcons = {home="⌂", visuals="◉", aim="◎", misc="✦", configs="⚙", settings="⚙"}
+sAs.pages = {}
+sAs.navButtons = {}
+sAs.currentPage = nil
+sAs.pageTitleRef = nil
+
+sAs.navHighlight = sAs.mk("Frame", {
+    Size = UDim2.new(1, 0, 0, 34),
+    Position = UDim2.new(0, 0, 0, 0),
+    BackgroundColor3 = Config.accent,
+    BackgroundTransparency = 0.15,
+    BorderSizePixel = 0,
+    ZIndex = 1,
+}, sAs.navList)
+sAs.corner(sAs.navHighlight, 10)
+sAs.navHighlightGrad = sAs.gradient(sAs.navHighlight, Config.accent, Config.accent2, 0)
+
+function sAs.selectPage(name)
+    if not sAs.pages[name] then return end
+    local old = sAs.currentPage
+    sAs.currentPage = name
+    if sAs.pageTitleRef then sAs.pageTitleRef.Text = sAs.tr(name) end
+
+    local b = sAs.navButtons[name]
+    if b then
+        sAs.tw(sAs.navHighlight, 0.22, { Position = UDim2.new(0, 0, 0, b.Position.Y.Offset) }, Enum.EasingStyle.Quint)
     end
-end
-setSel("RU")
-for code, d in pairs(langButtons) do d.btn.MouseButton1Click:Connect(function() setSel(code) end) end
 
--- ШАГ 2: SPLASH
-local splashGui = mk("ScreenGui", { Name="sAs_pop_Splash", ResetOnSpawn=false, DisplayOrder=9999, IgnoreGuiInset=true }, PARENT)
-local splashBg = mk("Frame", { Size=UDim2.new(1,0,1,0), BackgroundColor3=Color3.fromRGB(4,5,10), BackgroundTransparency=0.1, BorderSizePixel=0, Visible=false }, splashGui)
-local splashCard = mk("Frame", { AnchorPoint=Vector2.new(0.5,0.5), Position=UDim2.new(0.5,0,0.5,40), Size=UDim2.new(0,520,0,320), BackgroundColor3=Color3.fromRGB(14,17,27), BackgroundTransparency=0.06, BorderSizePixel=0, Visible=false }, splashBg)
-corner(splashCard, 22)
-local splashStroke = stroke(splashCard, Color3.fromRGB(255,255,255), 0.7, 1.4)
-mk("UIGradient", { Color=ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(124,92,255)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(34,211,238)), ColorSequenceKeypoint.new(1, Color3.fromRGB(236,72,153)) }) }, splashStroke)
-local sLogo = mk("Frame", { AnchorPoint=Vector2.new(0.5,0), Position=UDim2.new(0.5,0,0,32), Size=UDim2.new(0,64,0,64), BackgroundColor3=Color3.fromRGB(124,92,255), BorderSizePixel=0 }, splashCard)
-corner(sLogo, 20); rgbGrad(sLogo, 45)
-mk("TextLabel", { Size=UDim2.new(1,0,1,0), BackgroundTransparency=1, Text="S", Font=FB, TextSize=30, TextColor3=Color3.new(1,1,1) }, sLogo)
-bindLoc(mk("TextLabel", { Size=UDim2.new(1,-40,0,36), Position=UDim2.new(0,20,0,116), BackgroundTransparency=1, Text="", Font=FB, TextSize=22, TextColor3=Color3.fromRGB(245,247,252) }, splashCard), "welcome")
-bindLoc(mk("TextLabel", { Size=UDim2.new(1,-40,0,22), Position=UDim2.new(0,20,0,158), BackgroundTransparency=1, Text="", Font=FR, TextSize=13, TextColor3=Color3.fromRGB(148,158,180) }, splashCard), "welcome_sub")
-local sEnter = bindLoc(mk("TextButton", { AnchorPoint=Vector2.new(0.5,1), Position=UDim2.new(0.5,0,1,-26), Size=UDim2.new(0,200,0,42), BackgroundColor3=Color3.fromRGB(124,92,255), BorderSizePixel=0, Text="", Font=FB, TextSize=14, TextColor3=Color3.new(1,1,1), AutoButtonColor=false }, splashCard), "enter")
-corner(sEnter, 12)
-mk("UIGradient", { Color=ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(124,92,255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(34,211,238)) }) }, sEnter)
--- HUD
-local hudGui = mk("ScreenGui", { Name="sAs_pop_HUD", ResetOnSpawn=false, DisplayOrder=2000 }, PARENT)
-local hud = mk("TextButton", { Size=UDim2.new(0,320,0,28), Position=UDim2.new(0.5,-160,0,10), BackgroundColor3=Color3.fromRGB(14,16,22), BackgroundTransparency=0.32, BorderSizePixel=0, Text="", AutoButtonColor=false, Active=true }, hudGui)
-corner(hud, 14); stroke(hud, Color3.fromRGB(255,255,255), 0.86, 1)
-local dot = mk("Frame", { Size=UDim2.new(0,6,0,6), Position=UDim2.new(0,14,0.5,-3), BackgroundColor3=Config.accent, BorderSizePixel=0 }, hud); corner(dot, 99)
-local logo = mk("TextLabel", { Size=UDim2.new(0,60,1,0), Position=UDim2.new(0,26,0,0), BackgroundTransparency=1, Text="sAs_pop", Font=FB, TextSize=11, TextColor3=Color3.fromRGB(245,247,252), TextXAlignment=Enum.TextXAlignment.Left, Active=false }, hud)
-mk("TextLabel", { Size=UDim2.new(0,8,1,0), Position=UDim2.new(0,88,0,0), BackgroundTransparency=1, Text="|", Font=FM, TextSize=11, TextColor3=Color3.fromRGB(90,95,110), Active=false }, hud)
-local fpsLbl = mk("TextLabel", { Size=UDim2.new(0,56,1,0), Position=UDim2.new(0,102,0,0), BackgroundTransparency=1, Text="120 FPS", Font=FM, TextSize=11, TextColor3=Color3.fromRGB(200,205,220), TextXAlignment=Enum.TextXAlignment.Center, Active=false }, hud)
-mk("TextLabel", { Size=UDim2.new(0,8,1,0), Position=UDim2.new(0,162,0,0), BackgroundTransparency=1, Text="|", Font=FM, TextSize=11, TextColor3=Color3.fromRGB(90,95,110), Active=false }, hud)
-local pingLbl = mk("TextLabel", { Size=UDim2.new(0,56,1,0), Position=UDim2.new(0,176,0,0), BackgroundTransparency=1, Text="8.3 ms", Font=FM, TextSize=11, TextColor3=Color3.fromRGB(200,205,220), TextXAlignment=Enum.TextXAlignment.Center, Active=false }, hud)
-mk("TextLabel", { Size=UDim2.new(0,8,1,0), Position=UDim2.new(0,236,0,0), BackgroundTransparency=1, Text="|", Font=FM, TextSize=11, TextColor3=Color3.fromRGB(90,95,110), Active=false }, hud)
-local timeLbl = mk("TextLabel", { Size=UDim2.new(0,70,1,0), Position=UDim2.new(0,246,0,0), BackgroundTransparency=1, Text="00:00:00", Font=FM, TextSize=11, TextColor3=Color3.fromRGB(245,247,252), TextXAlignment=Enum.TextXAlignment.Left, Active=false }, hud)
-
-local ff, fs = 0, tick()
-RS.RenderStepped:Connect(function()
-    ff = ff + 1
-    local dt = tick() - fs
-    if dt >= 0.5 then fpsLbl.Text = math.floor(ff/dt + 0.5) .. " FPS"; ff = 0; fs = tick() end
-end)
-task.spawn(function() while task.wait(1) do local d = os.date("*t"); timeLbl.Text = string.format("%02d:%02d:%02d", d.hour, d.min, d.sec) end end)
-task.spawn(function() while task.wait(2) do local t0 = tick(); RS.Heartbeat:Wait(); pingLbl.Text = string.format("%.1f ms", (tick()-t0)*1000) end end)
-
--- MENU
-local menuGui = mk("ScreenGui", { Name="sAs_pop_Menu", ResetOnSpawn=false, DisplayOrder=1500 }, PARENT)
-local main = mk("Frame", { AnchorPoint=Vector2.new(0.5,0.5), Position=UDim2.new(0.5,0,0.5,0), Size=UDim2.new(0,760,0,470), BackgroundColor3=THEMES.glass.bg, BackgroundTransparency=THEMES.glass.bgT, BorderSizePixel=0, ClipsDescendants=true, Visible=false }, menuGui)
-local mainScale = mk("UIScale", { Scale = Config.menu_scale / 100 }, main)
-reg(Theme.Corners, corner(main, Config.corner))
-local mainStroke = reg(Theme.Strokes, stroke(main, Color3.fromRGB(255,255,255), 0.86, 1))
-reg(Theme.Windows, main)
-mk("Frame", { Size=UDim2.new(1,-40,0,1), Position=UDim2.new(0,20,0,1), BackgroundColor3=Color3.fromRGB(255,255,255), BackgroundTransparency=0.78, BorderSizePixel=0 }, main)
-
-local sidebar = mk("Frame", { Size=UDim2.new(0,150,1,0), BackgroundColor3=Color3.fromRGB(255,255,255), BackgroundTransparency=0.985, BorderSizePixel=0 }, main)
-reg(Theme.Cards, sidebar); reg(Theme.Corners, corner(sidebar, Config.corner))
-reg(Theme.Strokes, stroke(sidebar, Color3.fromRGB(255,255,255), 0.92, 1))
-local brand = mk("Frame", { Size=UDim2.new(1,-20,0,42), Position=UDim2.new(0,10,0,10), BackgroundTransparency=1 }, sidebar)
-local bdot = mk("Frame", { Size=UDim2.new(0,22,0,22), Position=UDim2.new(0,0,0.5,-11), BackgroundColor3=Config.accent, BorderSizePixel=0 }, brand)
-reg(Theme.Accents, bdot); corner(bdot, 7); rgbGrad(bdot, 45)
-mk("TextLabel", { Size=UDim2.new(1,0,1,0), BackgroundTransparency=1, Text="S", Font=FB, TextSize=11, TextColor3=Color3.new(1,1,1) }, bdot)
-reg(Theme.MainTexts, mk("TextLabel", { Size=UDim2.new(1,-28,0,14), Position=UDim2.new(0,28,0,4), BackgroundTransparency=1, Text="sAs_pop", Font=FB, TextSize=12, TextColor3=THEMES.glass.text, TextXAlignment=Enum.TextXAlignment.Left }, brand))
-reg(Theme.MutedTexts, mk("TextLabel", { Size=UDim2.new(1,-28,0,10), Position=UDim2.new(0,28,0,20), BackgroundTransparency=1, Text="PREMIUM", Font=FM, TextSize=7, TextColor3=THEMES.glass.muted, TextXAlignment=Enum.TextXAlignment.Left }, brand))
-mk("Frame", { Size=UDim2.new(1,-24,0,1), Position=UDim2.new(0,12,0,54), BackgroundColor3=Color3.fromRGB(255,255,255), BackgroundTransparency=0.92, BorderSizePixel=0 }, sidebar)
-
-local nav = mk("Frame", { Size=UDim2.new(1,-16,1,-110), Position=UDim2.new(0,8,0,64), BackgroundTransparency=1 }, sidebar)
-mk("UIListLayout", { Padding=UDim.new(0,4), SortOrder=Enum.SortOrder.LayoutOrder }, nav)
-reg(Theme.MutedTexts, mk("TextLabel", { Size=UDim2.new(1,-16,0,14), Position=UDim2.new(0,8,1,-22), BackgroundTransparency=1, Text="v3.1 - premium", Font=FM, TextSize=8, TextColor3=THEMES.glass.muted, TextXAlignment=Enum.TextXAlignment.Left }, sidebar))
-
-local pageHolder = mk("Frame", { Size=UDim2.new(1,-150,1,0), Position=UDim2.new(0,150,0,0), BackgroundTransparency=1 }, main)
-local topbar = mk("Frame", { Size=UDim2.new(1,0,0,46), BackgroundTransparency=1 }, pageHolder)
-local pageTitle = bindLoc(mk("TextLabel", { Size=UDim2.new(0,200,1,0), Position=UDim2.new(0,16,0,0), BackgroundTransparency=1, Text="", Font=FB, TextSize=14, TextColor3=THEMES.glass.text, TextXAlignment=Enum.TextXAlignment.Left }, topbar), "home_title")
-reg(Theme.MainTexts, pageTitle)
-
-local search = mk("Frame", { Size=UDim2.new(0,170,0,26), Position=UDim2.new(1,-212,0.5,-13), BackgroundColor3=Color3.fromRGB(255,255,255), BackgroundTransparency=0.95, BorderSizePixel=0 }, topbar)
-reg(Theme.Cards, search); corner(search, 8); reg(Theme.Strokes, stroke(search, Color3.fromRGB(255,255,255), 0.9, 1))
-local searchIn = mk("TextBox", { Size=UDim2.new(1,-16,1,0), Position=UDim2.new(0,8,0,0), BackgroundTransparency=1, Text="", PlaceholderText="Поиск...", Font=FM, TextSize=10, TextColor3=THEMES.glass.text, ClearTextOnFocus=false }, search)
-reg(Theme.MutedTexts, searchIn)
-
-local closeBtn = mk("TextButton", { Size=UDim2.new(0,26,0,26), Position=UDim2.new(1,-34,0.5,-13), BackgroundColor3=Color3.fromRGB(255,255,255), BackgroundTransparency=0.94, BorderSizePixel=0, Text="×", Font=FB, TextSize=14, TextColor3=THEMES.glass.text, AutoButtonColor=false }, topbar)
-reg(Theme.Cards, closeBtn); reg(Theme.MainTexts, closeBtn)
-corner(closeBtn, 8); reg(Theme.Strokes, stroke(closeBtn, Color3.fromRGB(255,255,255), 0.9, 1))
-closeBtn.MouseButton1Click:Connect(function()
-    tween(main, 0.22, { BackgroundTransparency = 1 })
-    task.delay(0.24, function() main.Visible = false; main.BackgroundTransparency = THEMES[Config.theme].bgT end)
-end)
-
-local pageBody = mk("Frame", { Size=UDim2.new(1,0,1,-46), Position=UDim2.new(0,0,0,46), BackgroundTransparency=1 }, pageHolder)
-
-local tabOrder = {"home","visuals","aim","misc","configs","settings"}
-local tabNames = { home="home_title", visuals="tabs.visuals", aim="tabs.aim", misc="tabs.misc", configs="tabs.configs", settings="tabs.settings" }
-local tabIcons = { home="⌂", visuals="◉", aim="◎", misc="✦", configs="◫", settings="⚙" }
-local tabBtns, tabPages = {}, {}
-local currentTab = "home"
-
-local function switchTab(id)
-    if currentTab == id then return end
-    currentTab = id
-    for pid, p in pairs(tabPages) do p.Visible = (pid == id) end
-    local th = THEMES[Config.theme] or THEMES.glass
-    for tid, d in pairs(tabBtns) do
-        local a = (tid == id)
-        tween(d.btn, 0.16, { BackgroundColor3 = a and th.activeBg or th.accent, BackgroundTransparency = a and th.activeT or 1 })
-        tween(d.lbl, 0.16, { TextColor3 = a and th.text or th.muted })
-        tween(d.ico, 0.16, { TextColor3 = a and th.accent or th.muted })
+    for n, btn in pairs(sAs.navButtons) do
+        local active = (n == name)
+        sAs.tw(btn, 0.18, { TextColor3 = active and Color3.fromRGB(255,255,255) or Color3.fromRGB(160,168,190) })
     end
-    pageTitle:SetAttribute("LocKey", tabNames[id])
-    pageTitle.Text = resolveLoc(tabNames[id])
-end
 
-for i, id in ipairs(tabOrder) do
-    local b = mk("TextButton", { Size=UDim2.new(1,0,0,34), BackgroundColor3=Config.accent, BackgroundTransparency=(id=="home") and 0.82 or 1, BorderSizePixel=0, Text="", AutoButtonColor=false, LayoutOrder=i }, nav)
-    reg(Theme.Accents, b); corner(b, 9); reg(Theme.Strokes, stroke(b, Color3.fromRGB(255,255,255), 0.92, 1))
-    local ico = mk("TextLabel", { Size=UDim2.new(0,20,1,0), Position=UDim2.new(0,10,0,0), BackgroundTransparency=1, Text=tabIcons[id], Font=FM, TextSize=12, TextColor3=(id=="home") and Config.accent or THEMES.glass.muted, Active=false }, b)
-    local lbl = bindLoc(mk("TextLabel", { Size=UDim2.new(1,-32,1,0), Position=UDim2.new(0,30,0,0), BackgroundTransparency=1, Text="Tab", Font=FM, TextSize=11, TextColor3=(id=="home") and THEMES.glass.text or THEMES.glass.muted, TextXAlignment=Enum.TextXAlignment.Left, Active=false }, b), tabNames[id])
-    b.MouseButton1Click:Connect(function() switchTab(id) end)
-    tabBtns[id] = { btn=b, ico=ico, lbl=lbl }
-
-    local sf = mk("ScrollingFrame", { Name=id, Size=UDim2.new(1,0,1,0), BackgroundTransparency=1, BorderSizePixel=0, ScrollBarThickness=2, ScrollBarImageColor3=Config.accent, CanvasSize=UDim2.new(0,0,0,0), AutomaticCanvasSize=Enum.AutomaticSize.Y, Visible=(id=="home") }, pageBody)
-    mk("UIPadding", { PaddingLeft=UDim.new(0,14), PaddingRight=UDim.new(0,14), PaddingTop=UDim.new(0,4), PaddingBottom=UDim.new(0,14) }, sf)
-    local cols = mk("Frame", { Size=UDim2.new(1,0,0,0), BackgroundTransparency=1, AutomaticSize=Enum.AutomaticSize.Y }, sf)
-    mk("UIListLayout", { FillDirection=Enum.FillDirection.Horizontal, Padding=UDim.new(0.02,0), SortOrder=Enum.SortOrder.LayoutOrder }, cols)
-    local left = mk("Frame", { Size=UDim2.new(0.49,0,0,0), BackgroundTransparency=1, AutomaticSize=Enum.AutomaticSize.Y, LayoutOrder=1 }, cols)
-    mk("UIListLayout", { Padding=UDim.new(0,10), SortOrder=Enum.SortOrder.LayoutOrder }, left)
-    local right = mk("Frame", { Size=UDim2.new(0.49,0,0,0), BackgroundTransparency=1, AutomaticSize=Enum.AutomaticSize.Y, LayoutOrder=2 }, cols)
-    mk("UIListLayout", { Padding=UDim.new(0,10), SortOrder=Enum.SortOrder.LayoutOrder }, right)
-    tabPages[id] = sf
-end
-local function makeGroup(pageId, side, locKey)
-    local sf = tabPages[pageId]
-    local cols = sf:FindFirstChildWhichIsA("Frame")
-    local left = cols:GetChildren()[2]
-    local right = cols:GetChildren()[3]
-    local col = side == "L" and left or right
-
-    local g = mk("Frame", { Size=UDim2.new(1,0,0,0), AutomaticSize=Enum.AutomaticSize.Y, BackgroundColor3=Color3.fromRGB(255,255,255), BackgroundTransparency=0.955, BorderSizePixel=0, LayoutOrder=#col:GetChildren()+1 }, col)
-    reg(Theme.Cards, g); reg(Theme.Corners, corner(g, 11)); reg(Theme.Strokes, stroke(g, Color3.fromRGB(255,255,255), 0.93, 1))
-    mk("UIPadding", { PaddingLeft=UDim.new(0,12), PaddingRight=UDim.new(0,12), PaddingTop=UDim.new(0,10), PaddingBottom=UDim.new(0,12) }, g)
-    mk("UIListLayout", { Padding=UDim.new(0,8), SortOrder=Enum.SortOrder.LayoutOrder }, g)
-
-    local head = mk("Frame", { Size=UDim2.new(1,0,0,14), BackgroundTransparency=1, LayoutOrder=1 }, g)
-    local bar = mk("Frame", { Size=UDim2.new(0,3,0,9), Position=UDim2.new(0,0,0.5,-4.5), BackgroundColor3=Config.accent, BorderSizePixel=0 }, head)
-    reg(Theme.Accents, bar); corner(bar, 99)
-    reg(Theme.MutedTexts, bindLoc(mk("TextLabel", { Size=UDim2.new(1,-8,1,0), Position=UDim2.new(0,8,0,0), BackgroundTransparency=1, Text=locKey, Font=FB, TextSize=9, TextColor3=THEMES.glass.muted, TextXAlignment=Enum.TextXAlignment.Left }, head), locKey))
-    return g
-end
-
-local function makeToggle(parent, key, locKey)
-    local row = mk("Frame", { Size=UDim2.new(1,0,0,24), BackgroundTransparency=1, LayoutOrder=#parent:GetChildren()+1 }, parent)
-    reg(Theme.MainTexts, bindLoc(mk("TextLabel", { Size=UDim2.new(1,-42,1,0), BackgroundTransparency=1, Text=locKey, Font=FM, TextSize=11, TextColor3=THEMES.glass.text, TextXAlignment=Enum.TextXAlignment.Left }, row), locKey))
-    local sw = mk("Frame", { Size=UDim2.new(0,32,0,16), Position=UDim2.new(1,-34,0.5,-8), BackgroundColor3=Config[key] and Config.accent or Color3.fromRGB(70,75,92), BorderSizePixel=0 }, row)
-    corner(sw, 99)
-    local kn = mk("Frame", { Size=UDim2.new(0,12,0,12), Position=Config[key] and UDim2.new(1,-14,0.5,-6) or UDim2.new(0,2,0.5,-6), BackgroundColor3=Color3.new(1,1,1), BorderSizePixel=0 }, sw)
-    corner(kn, 99)
-    local b = mk("TextButton", { Size=UDim2.new(1,0,1,0), BackgroundTransparency=1, Text="" }, row)
-    b.MouseButton1Click:Connect(function()
-        Config[key] = not Config[key]
-        local nv = Config[key]
-        tween(kn, 0.16, { Position = nv and UDim2.new(1,-14,0.5,-6) or UDim2.new(0,2,0.5,-6) })
-        tween(sw, 0.16, { BackgroundColor3 = nv and Config.accent or Color3.fromRGB(70,75,92) })
-    end)
-end
-
-local function makeSlider(parent, key, locKey, minV, maxV)
-    local row = mk("Frame", { Size=UDim2.new(1,0,0,36), BackgroundTransparency=1, LayoutOrder=#parent:GetChildren()+1 }, parent)
-    reg(Theme.MainTexts, bindLoc(mk("TextLabel", { Size=UDim2.new(1,-40,0,14), BackgroundTransparency=1, Text=locKey, Font=FM, TextSize=10, TextColor3=THEMES.glass.text, TextXAlignment=Enum.TextXAlignment.Left }, row), locKey))
-    local valLbl = mk("TextLabel", { Size=UDim2.new(0,40,0,14), Position=UDim2.new(1,-40,0,0), BackgroundTransparency=1, Text=tostring(Config[key]), Font=FB, TextSize=10, TextColor3=Config.accent, TextXAlignment=Enum.TextXAlignment.Right }, row)
-    reg(Theme.Accents, valLbl)
-
-    local track = mk("Frame", { Size=UDim2.new(1,0,0,4), Position=UDim2.new(0,0,0,24), BackgroundColor3=Color3.fromRGB(55,60,78), BorderSizePixel=0 }, row)
-    corner(track, 99)
-    local initPct = (Config[key]-minV)/(maxV-minV)
-    local fill = mk("Frame", { Size=UDim2.new(math.clamp(initPct,0,1),0,1,0), BackgroundColor3=Config.accent, BorderSizePixel=0 }, track)
-    corner(fill, 99); reg(Theme.Accents, fill)
-    local kn = mk("Frame", { Size=UDim2.new(0,10,0,10), AnchorPoint=Vector2.new(0.5,0.5), Position=UDim2.new(math.clamp(initPct,0,1),0,0.5,0), BackgroundColor3=Color3.new(1,1,1), BorderSizePixel=0 }, track)
-    corner(kn, 99)
-
-    local sliding = false
-    local function apply(v)
-        Config[key] = v
-        valLbl.Text = tostring(v)
-        if key == "glass_alpha" then main.BackgroundTransparency = math.clamp(1 - v/100, 0, 1)
-        elseif key == "glass_blur" then
-            local t = math.clamp(1 - v/40, 0.05, 0.95)
-            for _, c in ipairs(Theme.Cards) do if c ~= sidebar then c.BackgroundTransparency = t end end
-        elseif key == "corner" then for _, c in ipairs(Theme.Corners) do c.CornerRadius = UDim.new(0, v) end
-        elseif key == "aim_fov" then Workspace.CurrentCamera.FieldOfView = v
-        elseif key == "speed" then
-            local ch = LP.Character
-            if ch then local h = ch:FindFirstChildOfClass("Humanoid"); if h then h.WalkSpeed = v end end
-        elseif key == "menu_scale" then mainScale.Scale = v / 100
-        elseif key == "esp_size" then
-            for _, d in pairs(espCache) do if d and d.gui then d.gui.Size = UDim2.new(0, 120 * v/100, 0, 24 * v/100) end end
+    if old and old ~= name and sAs.pages[old] then
+        local op = sAs.pages[old]
+        if op:IsA("CanvasGroup") then
+            sAs.tw(op, 0.14, { GroupTransparency = 1, Position = UDim2.new(0.03, 0, 0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+            task.delay(0.14, function()
+                if sAs.currentPage ~= old and sAs.alive then
+                    op.Visible = false
+                    op.Position = UDim2.new(0,0,0,0)
+                    op.GroupTransparency = 0
+                end
+            end)
+        else
+            op.Visible = false
         end
     end
-    local function setX(x)
-        local a = math.clamp((x - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1)
-        local v = math.floor(minV + a*(maxV-minV) + 0.5)
-        fill.Size = UDim2.new(a,0,1,0); kn.Position = UDim2.new(a,0,0.5,0); apply(v)
+
+    local np = sAs.pages[name]
+    if np then
+        np.Visible = true
+        if np:IsA("CanvasGroup") then
+            np.Position = UDim2.new(0.03, 0, 0, 0)
+            np.GroupTransparency = 1
+            sAs.tw(np, 0.22, { GroupTransparency = 0, Position = UDim2.new(0,0,0,0) }, Enum.EasingStyle.Quint)
+        end
     end
-    track.InputBegan:Connect(function(i)
-        if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then sliding=true; setX(i.Position.X) end
-    end)
-    UIS.InputChanged:Connect(function(i)
-        if sliding and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then setX(i.Position.X) end
-    end)
-    UIS.InputEnded:Connect(function(i)
-        if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then sliding=false end
-    end)
+    if sAs.applySearch then sAs.applySearch() end
 end
 
-local function makeColor(parent, locKey)
-    local row = mk("Frame", { Size=UDim2.new(1,0,0,34), BackgroundTransparency=1, LayoutOrder=#parent:GetChildren()+1 }, parent)
-    reg(Theme.MainTexts, bindLoc(mk("TextLabel", { Size=UDim2.new(1,-40,0,14), BackgroundTransparency=1, Text=locKey, Font=FM, TextSize=10, TextColor3=THEMES.glass.text, TextXAlignment=Enum.TextXAlignment.Left }, row), locKey))
-    local holder = mk("Frame", { Size=UDim2.new(1,0,0,16), Position=UDim2.new(0,0,0,16), BackgroundTransparency=1 }, row)
-    mk("UIListLayout", { FillDirection=Enum.FillDirection.Horizontal, Padding=UDim.new(0,5), SortOrder=Enum.SortOrder.LayoutOrder }, holder)
-    local palette = {
-        Color3.fromRGB(124,92,255), Color3.fromRGB(34,211,238), Color3.fromRGB(34,197,94),
-        Color3.fromRGB(236,72,153), Color3.fromRGB(249,115,22), Color3.fromRGB(239,68,68),
-        Color3.fromRGB(59,130,246), Color3.fromRGB(167,139,250), Color3.fromRGB(20,184,166),
-        Color3.fromRGB(255,255,255),
-    }
-    for i, col in ipairs(palette) do
-        local b = mk("TextButton", { Size=UDim2.new(0,14,0,14), BackgroundColor3=col, BorderSizePixel=0, Text="", AutoButtonColor=false, LayoutOrder=i }, holder)
-        corner(b, 99); local st = stroke(b, Color3.new(1,1,1), 0.5, 1)
-        b.MouseButton1Click:Connect(function()
-            Config.accent = col
-            for _, a in ipairs(Theme.Accents) do if a:IsA("TextLabel") then a.TextColor3 = col else a.BackgroundColor3 = col end end
-            bdot.BackgroundColor3 = col; dot.BackgroundColor3 = col; st.Transparency = 0
+for i, key in ipairs(sAs.pageKeys) do
+    local btn = sAs.mk("TextButton", {
+        Size = UDim2.new(1, 0, 0, 34),
+        Position = UDim2.new(0, 0, 0, (i-1)*38),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Text = "  " .. sAs.navIcons[key] .. "   " .. sAs.tr(key),
+        TextColor3 = Color3.fromRGB(160,168,190),
+        Font = Enum.Font.Gotham,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        AutoButtonColor = false,
+        ZIndex = 2,
+    }, sAs.navList)
+    sAs.corner(btn, 10)
+    sAs.addBtnFx(btn)
+    btn.MouseButton1Click:Connect(function() sAs.selectPage(key) end)
+    sAs.navButtons[key] = btn
+    sAs.regText(btn, key)
+    btn:SetAttribute("NavIcon", sAs.navIcons[key])
+end
+
+sAs.mk("TextLabel", {
+    Size = UDim2.new(1, 0, 0, 16),
+    Position = UDim2.new(0, 14, 1, -22),
+    BackgroundTransparency = 1,
+    Text = "v6.0 • flexible",
+    TextColor3 = Color3.fromRGB(100,110,140),
+    Font = Enum.Font.Gotham,
+    TextSize = 9,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    Parent = sidebar,
+})
+
+-- ================= TOPBAR =================
+sAs.topbar = sAs.mk("Frame", {
+    Size = UDim2.new(1, -150, 0, 48),
+    Position = UDim2.new(0, 150, 0, 0),
+    BackgroundTransparency = 1,
+    ZIndex = 10,
+}, main)
+
+local dragArea = sAs.mk("Frame", {
+    Size = UDim2.new(1, -330, 1, 0),
+    Position = UDim2.new(0, 0, 0, 0),
+    BackgroundTransparency = 1,
+    Active = true,
+}, sAs.topbar)
+sAs.makeDraggable(main, dragArea)
+
+sAs.pageTitleRef = sAs.mk("TextLabel", {
+    Size = UDim2.new(0, 260, 1, 0),
+    Position = UDim2.new(0, 20, 0, 0),
+    BackgroundTransparency = 1,
+    Text = sAs.tr("home"),
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.GothamBold,
+    TextSize = 15,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    ZIndex = 11,
+}, dragArea)
+
+sAs.mk("TextLabel", {
+    Size = UDim2.new(0, 30, 1, 0),
+    Position = UDim2.new(1, -34, 0, 0),
+    BackgroundTransparency = 1,
+    Text = "⋮⋮",
+    TextColor3 = Color3.fromRGB(90,98,125),
+    Font = Enum.Font.GothamBold,
+    TextSize = 12,
+    TextXAlignment = Enum.TextXAlignment.Right,
+    ZIndex = 12,
+}, dragArea)
+
+sAs.searchBox = sAs.mk("TextBox", {
+    Size = UDim2.new(0, 190, 0, 30),
+    Position = UDim2.new(1, -284, 0.5, -15),
+    BackgroundColor3 = Color3.fromRGB(25, 25, 38),
+    BackgroundTransparency = 0.2,
+    BorderSizePixel = 0,
+    Text = "",
+    PlaceholderText = sAs.tr("search"),
+    PlaceholderColor3 = Color3.fromRGB(110,120,150),
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.Gotham,
+    TextSize = 12,
+    ClearTextOnFocus = false,
+    ZIndex = 11,
+}, sAs.topbar)
+sAs.corner(sAs.searchBox, 8)
+
+-- Кнопки сверху
+sAs.minBtn = sAs.mk("TextButton", {
+    Size = UDim2.new(0, 30, 0, 30),
+    Position = UDim2.new(1, -72, 0, 9),
+    BackgroundColor3 = Color3.fromRGB(35, 35, 52),
+    BackgroundTransparency = 0.15,
+    Text = "—",
+    TextColor3 = Color3.fromRGB(220,225,245),
+    Font = Enum.Font.GothamBold,
+    TextSize = 16,
+    BorderSizePixel = 0,
+    AutoButtonColor = false,
+    ZIndex = 30,
+}, main)
+sAs.corner(sAs.minBtn, 9)
+sAs.stroke(sAs.minBtn, Color3.fromRGB(110,120,170), 0.8, 1)
+sAs.addBtnFx(sAs.minBtn)
+
+sAs.closeBtn = sAs.mk("TextButton", {
+    Size = UDim2.new(0, 30, 0, 30),
+    Position = UDim2.new(1, -36, 0, 9),
+    BackgroundColor3 = Color3.fromRGB(120, 35, 45),
+    BackgroundTransparency = 0.15,
+    Text = "×",
+    TextColor3 = Color3.fromRGB(255,225,230),
+    Font = Enum.Font.GothamBold,
+    TextSize = 19,
+    BorderSizePixel = 0,
+    AutoButtonColor = false,
+    ZIndex = 30,
+}, main)
+sAs.corner(sAs.closeBtn, 9)
+sAs.stroke(sAs.closeBtn, Color3.fromRGB(255,100,110), 0.7, 1)
+sAs.addBtnFx(sAs.closeBtn)
+
+-- ================= OPEN / CLOSE =================
+sAs.menuOpen = true
+function sAs.setMenuOpen(open)
+    sAs.menuOpen = open
+    local base = Config.menu_scale / 100
+    if open then
+        main.Visible = true
+        sAs.mainScale.Scale = base * 0.85
+        main.BackgroundTransparency = 0.78
+        sAs.tw(sAs.mainScale, 0.22, { Scale = base }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+        sAs.tw(main, 0.22, { BackgroundTransparency = Config.glass / 100 })
+    else
+        sAs.tw(sAs.mainScale, 0.18, { Scale = base * 0.85 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+        sAs.tw(main, 0.18, { BackgroundTransparency = 0.8 })
+        task.delay(0.18, function()
+            if not sAs.menuOpen and sAs.alive then main.Visible = false end
         end)
     end
 end
--- ГЛАВНАЯ
-local gH1 = makeGroup("home", "L", "home_profile")
-local nick = (LP.DisplayName and LP.DisplayName ~= "") and LP.DisplayName or LP.Name
-local firstLetter = string.sub(nick, 1, 1):upper()
-local profileRow = mk("Frame", { Size=UDim2.new(1,0,0,42), BackgroundTransparency=1, LayoutOrder=#gH1:GetChildren()+1 }, gH1)
-local av = mk("Frame", { Size=UDim2.new(0,38,0,38), Position=UDim2.new(0,0,0,2), BackgroundColor3=Config.accent, BorderSizePixel=0 }, profileRow)
-reg(Theme.Accents, av); corner(av, 99); rgbGrad(av, 45)
-mk("TextLabel", { Size=UDim2.new(1,0,1,0), BackgroundTransparency=1, Text=firstLetter, Font=FB, TextSize=15, TextColor3=Color3.new(1,1,1) }, av)
-reg(Theme.MainTexts, mk("TextLabel", { Size=UDim2.new(1,-48,0,14), Position=UDim2.new(0,46,0,4), BackgroundTransparency=1, Text=nick, Font=FB, TextSize=12, TextColor3=THEMES.glass.text, TextXAlignment=Enum.TextXAlignment.Left, TextTruncate=Enum.TextTruncate.AtEnd }, profileRow))
-bindLoc(mk("TextLabel", { Size=UDim2.new(1,-48,0,12), Position=UDim2.new(0,46,0,22), BackgroundTransparency=1, Text="Premium | активен", Font=FM, TextSize=9, TextColor3=THEMES.glass.muted, TextXAlignment=Enum.TextXAlignment.Left }, profileRow), "home_prem")
 
-local statsRow = mk("Frame", { Size=UDim2.new(1,0,0,44), BackgroundTransparency=1, LayoutOrder=#gH1:GetChildren()+1 }, gH1)
-mk("UIListLayout", { FillDirection=Enum.FillDirection.Horizontal, Padding=UDim.new(0.02,0), SortOrder=Enum.SortOrder.LayoutOrder }, statsRow)
-for i, s in ipairs({{"6","home_active"},{"74","home_fps"},{"8.3","home_ping"}}) do
-    local stCard = mk("Frame", { Size=UDim2.new(0.32,0,1,0), BackgroundColor3=Color3.fromRGB(255,255,255), BackgroundTransparency=0.955, BorderSizePixel=0, LayoutOrder=i }, statsRow)
-    reg(Theme.Cards, stCard); corner(stCard, 9)
-    reg(Theme.Accents, mk("TextLabel", { Size=UDim2.new(1,0,0,20), Position=UDim2.new(0,0,0,6), BackgroundTransparency=1, Text=s[1], Font=FB, TextSize=14, TextColor3=Config.accent }, stCard))
-    bindLoc(mk("TextLabel", { Size=UDim2.new(1,0,0,10), Position=UDim2.new(0,0,0,26), BackgroundTransparency=1, Text=s[2], Font=FM, TextSize=8, TextColor3=THEMES.glass.muted }, stCard), s[2])
+sAs.minBtn.MouseButton1Click:Connect(function() sAs.setMenuOpen(false) end)
+sAs.closeBtn.MouseButton1Click:Connect(function() sAs.setMenuOpen(false) end)
+
+-- ================= CONTENT =================
+sAs.content = sAs.mk("Frame", {
+    Size = UDim2.new(1, -170, 1, -64),
+    Position = UDim2.new(0, 160, 0, 54),
+    BackgroundTransparency = 1,
+    ClipsDescendants = true,
+}, main)
+
+sAs.searchEntries = {}
+function sAs.registerSearch(row, text, card, page)
+    table.insert(sAs.searchEntries, { row = row, text = string.lower(text), card = card, page = page })
 end
 
-local gH2 = makeGroup("home", "R", "home_quick")
-for _, q in ipairs({"q_panic","q_reset","q_save"}) do
-    local b = bindLoc(mk("TextButton", { Size=UDim2.new(1,0,0,28), BackgroundColor3=Color3.fromRGB(255,255,255), BackgroundTransparency=0.955, BorderSizePixel=0, Text=q, Font=FM, TextSize=10, TextColor3=THEMES.glass.text, TextXAlignment=Enum.TextXAlignment.Left, AutoButtonColor=false, LayoutOrder=#gH2:GetChildren()+1 }, gH2), q)
-    reg(Theme.Cards, b); reg(Theme.MainTexts, b); corner(b, 8); reg(Theme.Strokes, stroke(b, Color3.fromRGB(255,255,255), 0.92, 1))
+print("[sAs_pop v6] PART 1 loaded")
+-- ============================================================
+-- sAs_pop PREMIUM v6.0 — PART 2: UI BUILDERS
+-- ============================================================
+-- Содержит:
+--   * createPage (ScrollingFrame + CanvasGroup)
+--   * updateCanvas
+--   * makeCard
+--   * makeToggle / makeSlider / makeCycle / makeButton
+--   * UI registry (toggles, sliders, cycles)
+--   * syncAllUI / refreshToggleVisual
+--   * applyAccent / applyLanguage / applySearch
+-- ============================================================
+
+local Config = sAs.Config
+local tr = sAs.tr
+local mk = sAs.mk
+local corner = sAs.corner
+local stroke = sAs.stroke
+local gradient = sAs.gradient
+local tw = sAs.tw
+local addBtnFx = sAs.addBtnFx
+
+-- ================= PAGE CREATION =================
+function sAs.createPage(name)
+    local holder
+    local ok, cg = pcall(function() return Instance.new("CanvasGroup") end)
+    if ok and cg then
+        holder = cg
+        holder.BackgroundTransparency = 1
+        holder.GroupTransparency = 1
+    else
+        holder = Instance.new("Frame")
+        holder.BackgroundTransparency = 1
+    end
+    holder.Name = name
+    holder.Size = UDim2.new(1, 0, 1, 0)
+    holder.Position = UDim2.new(0, 0, 0, 0)
+    holder.BorderSizePixel = 0
+    holder.Visible = false
+    holder.Parent = sAs.content
+
+    local scroll = mk("ScrollingFrame", {
+        Size = UDim2.new(1, 0, 1, 0),
+        Position = UDim2.new(0, 0, 0, 0),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+        ScrollBarThickness = 3,
+        ScrollBarImageColor3 = Config.accent,
+        ScrollingDirection = Enum.ScrollingDirection.Y,
+        ElasticBehavior = Enum.ElasticBehavior.WhenScrollable,
+        ClipsDescendants = true,
+    }, holder)
+
+    sAs.pages[name] = holder
+    sAs.pages[name]._scroll = scroll
+    sAs.pages[name]._maxY = 0
+    return scroll, holder
 end
 
--- ВИЗУАЛ
-local gV1 = makeGroup("visuals", "L", "grp_esp")
-makeToggle(gV1, "esp_players", "esp_players"); makeToggle(gV1, "esp_monsters", "esp_monsters")
-makeToggle(gV1, "esp_loot", "esp_loot"); makeToggle(gV1, "esp_sellers", "esp_sellers")
-makeSlider(gV1, "esp_size", "esp_size", 10, 300)
-
-local gV2 = makeGroup("visuals", "R", "grp_chams")
-makeToggle(gV2, "chams", "chams_en"); makeToggle(gV2, "chams_players", "chams_pl")
-makeToggle(gV2, "chams_monsters", "chams_mon"); makeSlider(gV2, "chams_range", "chams_range", 50, 1000)
-
-local gV3 = makeGroup("visuals", "L", "grp_world")
-makeToggle(gV3, "esp_boxes", "world_boxes"); makeToggle(gV3, "waypoints", "world_marks"); makeToggle(gV3, "fullbright", "world_fb")
-
-local gV4 = makeGroup("visuals", "R", "grp_camera")
-makeSlider(gV4, "aim_fov", "camera_fov", 70, 140)
-
--- АИМ
-local gA1 = makeGroup("aim", "L", "grp_aim")
-makeToggle(gA1, "aim", "aim_en"); makeToggle(gA1, "aim_circle", "aim_circle")
-makeSlider(gA1, "aim_smooth", "aim_smooth", 1, 20); makeSlider(gA1, "aim_fov", "aim_fov", 10, 300)
-
--- ПРОЧЕЕ
-local gM1 = makeGroup("misc", "L", "grp_move")
-makeToggle(gM1, "speedhack", "move_speed"); makeSlider(gM1, "speed", "move_speed_v", 16, 120); makeToggle(gM1, "noclip", "move_noclip")
-
--- КОНФИГИ
-local gC1 = makeGroup("configs", "L", "grp_cfg")
-local cfgIn = bindLoc(mk("TextBox", { Size=UDim2.new(0.62,0,0,26), BackgroundColor3=Color3.fromRGB(255,255,255), BackgroundTransparency=0.94, BorderSizePixel=0, PlaceholderText="Config name...", Font=FM, TextSize=10, TextColor3=THEMES.glass.text, ClearTextOnFocus=false, LayoutOrder=#gC1:GetChildren()+1 }, gC1), "cfg_name")
-reg(Theme.Cards, cfgIn); reg(Theme.MainTexts, cfgIn); corner(cfgIn, 7); reg(Theme.Strokes, stroke(cfgIn, Color3.fromRGB(255,255,255), 0.92, 1))
-local saveBtn = bindLoc(mk("TextButton", { Size=UDim2.new(0.34,0,0,26), Position=UDim2.new(0.66,0,0,0), BackgroundColor3=Config.accent, BackgroundTransparency=0.05, BorderSizePixel=0, Text="", Font=FB, TextSize=10, TextColor3=Color3.new(1,1,1), AutoButtonColor=false, LayoutOrder=#gC1:GetChildren()+1 }, gC1), "cfg_save")
-reg(Theme.Accents, saveBtn); corner(saveBtn, 7)
-
-local cfgNames = {"Default","PvP","Farm"}
-local cfgRows = {}
-for _, c in ipairs(cfgNames) do
-    local row = mk("Frame", { Size=UDim2.new(1,0,0,24), BackgroundColor3=Color3.fromRGB(255,255,255), BackgroundTransparency=0.955, BorderSizePixel=0, LayoutOrder=#gC1:GetChildren()+1 }, gC1)
-    reg(Theme.Cards, row); corner(row, 7)
-    reg(Theme.MainTexts, mk("TextLabel", { Size=UDim2.new(0.38,0,1,0), Position=UDim2.new(0,10,0,0), BackgroundTransparency=1, Text=c, Font=FM, TextSize=10, TextColor3=THEMES.glass.text, TextXAlignment=Enum.TextXAlignment.Left }, row))
-    local loadL = reg(Theme.Accents, bindLoc(mk("TextLabel", { Size=UDim2.new(0.3,0,1,0), Position=UDim2.new(0.45,0,0,0), BackgroundTransparency=1, Text="Load", Font=FM, TextSize=9, TextColor3=Config.accent, TextXAlignment=Enum.TextXAlignment.Center }, row), "cfg_load"))
-    local delL = bindLoc(mk("TextLabel", { Size=UDim2.new(0.25,0,1,0), Position=UDim2.new(0.75,0,0,0), BackgroundTransparency=1, Text="Delete", Font=FM, TextSize=9, TextColor3=Color3.fromRGB(220,120,120), TextXAlignment=Enum.TextXAlignment.Center }, row), "cfg_del")
-    cfgRows[c] = { row=row, load=loadL, del=delL }
+function sAs.updateCanvas(scroll, y)
+    if y > scroll.CanvasSize.Y.Offset then
+        scroll.CanvasSize = UDim2.new(0, 0, 0, y + 16)
+    end
 end
-bindLoc(mk("TextButton", { Size=UDim2.new(1,0,0,26), BackgroundColor3=Color3.fromRGB(255,255,255), BackgroundTransparency=0.94, BorderSizePixel=0, Text="+ Создать конфиг", Font=FM, TextSize=10, TextColor3=THEMES.glass.text, AutoButtonColor=false, LayoutOrder=#gC1:GetChildren()+1 }, gC1), "cfg_create")
 
-local gC2 = makeGroup("configs", "R", "grp_io")
-for _, t in ipairs({"io_export","io_import"}) do
-    local b = bindLoc(mk("TextButton", { Size=UDim2.new(1,0,0,28), BackgroundColor3=Color3.fromRGB(255,255,255), BackgroundTransparency=0.955, BorderSizePixel=0, Text=t, Font=FM, TextSize=10, TextColor3=THEMES.glass.text, TextXAlignment=Enum.TextXAlignment.Left, AutoButtonColor=false, LayoutOrder=#gC2:GetChildren()+1 }, gC2), t)
-    reg(Theme.Cards, b); reg(Theme.MainTexts, b); corner(b, 8); reg(Theme.Strokes, stroke(b, Color3.fromRGB(255,255,255), 0.92, 1))
+-- ================= CARD =================
+function sAs.makeCard(scrollFrame, pageName, titleKey, x, y, w, h)
+    local card = mk("Frame", {
+        Size = UDim2.new(0, w, 0, h),
+        Position = UDim2.new(0, x, 0, y),
+        BackgroundColor3 = Color3.fromRGB(22, 22, 34),
+        BackgroundTransparency = 0.25,
+        BorderSizePixel = 0,
+    }, scrollFrame)
+    corner(card, 14)
+    stroke(card, Color3.fromRGB(110,120,170), 0.86, 1)
+    local lbl = mk("TextLabel", {
+        Size = UDim2.new(1, -20, 0, 20),
+        Position = UDim2.new(0, 12, 0, 6),
+        BackgroundTransparency = 1,
+        Text = "▎ " .. tr(titleKey),
+        TextColor3 = Color3.fromRGB(190,198,225),
+        Font = Enum.Font.GothamBold,
+        TextSize = 10,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }, card)
+    sAs.regText(lbl, titleKey)
+    lbl:SetAttribute("Prefix", "▎ ")
+    sAs.updateCanvas(scrollFrame, y + h)
+    return card
 end
--- НАСТРОЙКИ
-local gS1 = makeGroup("settings", "L", "grp_look")
-makeSlider(gS1, "glass_alpha", "look_alpha", 5, 85)
-makeSlider(gS1, "glass_blur", "look_blur", 0, 40)
-makeSlider(gS1, "corner", "look_corner", 0, 24)
-makeToggle(gS1, "glass_glint", "look_glint")
 
-local gS2 = makeGroup("settings", "L", "grp_ui")
-makeSlider(gS2, "menu_scale", "ui_scale", 80, 120)
-local langRow = mk("Frame", { Size=UDim2.new(1,0,0,26), BackgroundTransparency=1, LayoutOrder=#gS2:GetChildren()+1 }, gS2)
-local langL = mk("TextButton", { Size=UDim2.new(0.49,0,1,0), BackgroundColor3=Config.accent, BackgroundTransparency=0.15, BorderSizePixel=0, Text="RU", Font=FM, TextSize=10, TextColor3=Color3.new(1,1,1), AutoButtonColor=false, LayoutOrder=1 }, langRow)
-reg(Theme.Accents, langL); corner(langL, 8); reg(Theme.Strokes, stroke(langL, Config.accent, 0.4, 1))
-local langR = mk("TextButton", { Size=UDim2.new(0.49,0,1,0), Position=UDim2.new(0.51,0,0,0), BackgroundColor3=Color3.fromRGB(255,255,255), BackgroundTransparency=0.94, BorderSizePixel=0, Text="EN", Font=FM, TextSize=10, TextColor3=THEMES.glass.text, AutoButtonColor=false, LayoutOrder=2 }, langRow)
-reg(Theme.Cards, langR); reg(Theme.MainTexts, langR); corner(langR, 8); reg(Theme.Strokes, stroke(langR, Color3.fromRGB(255,255,255), 0.92, 1))
-bindLoc(mk("TextBox", { Size=UDim2.new(1,0,0,24), BackgroundColor3=Color3.fromRGB(255,255,255), BackgroundTransparency=0.94, BorderSizePixel=0, PlaceholderText="Assign key...", Font=FM, TextSize=10, TextColor3=THEMES.glass.text, ClearTextOnFocus=false, LayoutOrder=#gS2:GetChildren()+1 }, gS2), "ui_key")
-makeToggle(gS2, "hud_visible", "ui_hud")
+-- ================= UI REGISTRY =================
+sAs.UI = { toggles = {}, sliders = {}, cycles = {} }
 
-local gS3 = makeGroup("settings", "R", "grp_color")
-bindLoc(mk("TextLabel", { Size=UDim2.new(1,0,0,12), BackgroundTransparency=1, Text="THEMES", Font=FB, TextSize=9, TextColor3=THEMES.glass.muted, TextXAlignment=Enum.TextXAlignment.Left, LayoutOrder=#gS3:GetChildren()+1 }, gS3), "col_themes")
-local themeRow = mk("Frame", { Size=UDim2.new(1,0,0,38), BackgroundTransparency=1, LayoutOrder=#gS3:GetChildren()+1 }, gS3)
-mk("UIListLayout", { FillDirection=Enum.FillDirection.Horizontal, Padding=UDim.new(0.02,0), SortOrder=Enum.SortOrder.LayoutOrder }, themeRow)
+function sAs.refreshToggleVisual(key)
+    local entry = sAs.UI.toggles[key]
+    if not entry then return end
+    local enabled = Config[key] and true or false
+    entry.track.BackgroundColor3 = enabled and Config.accent or Color3.fromRGB(45,45,70)
+    entry.knob.Position = enabled and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8)
+end
 
-local themeList = {
-    {id="glass",label="Glass"},{id="liquid",label="Liquid"},{id="dark",label="Dark"},
-    {id="light",label="Light"},{id="midnight",label="Midnight"},{id="crimson",label="Crimson"},{id="ice",label="Ice"},
-}
-for i, th in ipairs(themeList) do
-    local b = mk("TextButton", { Size=UDim2.new(0.135,0,1,0), BackgroundColor3=Color3.fromRGB(255,255,255), BackgroundTransparency=(Config.theme==th.id) and 0.86 or 0.955, BorderSizePixel=0, Text=th.label, Font=FM, TextSize=8, TextColor3=THEMES.glass.text, AutoButtonColor=false, LayoutOrder=i }, themeRow)
-    reg(Theme.Cards, b); reg(Theme.MainTexts, b); corner(b, 8)
-    reg(Theme.Strokes, stroke(b, Config.accent, (Config.theme==th.id) and 0.4 or 0.92, 1))
+function sAs.syncAllUI()
+    for key, _ in pairs(sAs.UI.toggles) do sAs.refreshToggleVisual(key) end
+    for key, entry in pairs(sAs.UI.sliders) do
+        entry.set(Config[key], false)
+    end
+    for key, entry in pairs(sAs.UI.cycles) do
+        entry.refresh(false)
+    end
+end
+
+-- ================= TOGGLE =================
+function sAs.makeToggle(parent, pageName, labelKey, y, key, onChange)
+    local row = mk("Frame", {
+        Size = UDim2.new(1, -20, 0, 26),
+        Position = UDim2.new(0, 10, 0, y),
+        BackgroundTransparency = 1,
+    }, parent)
+
+    local lbl = mk("TextLabel", {
+        Size = UDim2.new(1, -50, 1, 0),
+        BackgroundTransparency = 1,
+        Text = tr(labelKey),
+        TextColor3 = Color3.fromRGB(205,212,232),
+        Font = Enum.Font.Gotham,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }, row)
+    sAs.regText(lbl, labelKey)
+
+    local track = mk("Frame", {
+        Size = UDim2.new(0, 38, 0, 20),
+        Position = UDim2.new(1, -38, 0.5, -10),
+        BackgroundColor3 = Color3.fromRGB(45, 45, 70),
+        BorderSizePixel = 0,
+    }, row)
+    corner(track, 10)
+
+    local knob = mk("Frame", {
+        Size = UDim2.new(0, 16, 0, 16),
+        Position = UDim2.new(0, 2, 0.5, -8),
+        BackgroundColor3 = Color3.fromRGB(230,235,250),
+        BorderSizePixel = 0,
+    }, track)
+    corner(knob, 8)
+
+    sAs.UI.toggles[key] = { track = track, knob = knob, row = row }
+    sAs.refreshToggleVisual(key)
+
+    local btn = mk("TextButton", {
+        Size = UDim2.new(1,0,1,0),
+        BackgroundTransparency = 1,
+        Text = "",
+        AutoButtonColor = false,
+    }, row)
+
+    btn.MouseButton1Click:Connect(function()
+        Config[key] = not Config[key]
+        local enabled = Config[key] and true or false
+        tw(track, 0.16, { BackgroundColor3 = enabled and Config.accent or Color3.fromRGB(45,45,70) })
+        tw(knob, 0.18, { Position = enabled and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+        if onChange then onChange(enabled) end
+    end)
+
+    sAs.registerSearch(row, tr(labelKey), parent, pageName)
+    return row
+end
+
+-- ================= SLIDER =================
+function sAs.makeSlider(parent, pageName, labelKey, y, min, max, key, onChange, isFloat)
+    local row = mk("Frame", {
+        Size = UDim2.new(1, -20, 0, 38),
+        Position = UDim2.new(0, 10, 0, y),
+        BackgroundTransparency = 1,
+    }, parent)
+
+    local lbl = mk("TextLabel", {
+        Size = UDim2.new(1, -50, 0, 18),
+        BackgroundTransparency = 1,
+        Text = tr(labelKey),
+        TextColor3 = Color3.fromRGB(205,212,232),
+        Font = Enum.Font.Gotham,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }, row)
+    sAs.regText(lbl, labelKey)
+
+    local valLabel = mk("TextLabel", {
+        Size = UDim2.new(0, 50, 0, 18),
+        Position = UDim2.new(1, -50, 0, 0),
+        BackgroundTransparency = 1,
+        Text = tostring(Config[key]),
+        TextColor3 = Color3.fromRGB(170,180,220),
+        Font = Enum.Font.Gotham,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Right,
+    }, row)
+
+    local track = mk("Frame", {
+        Size = UDim2.new(1, 0, 0, 4),
+        Position = UDim2.new(0, 0, 0, 28),
+        BackgroundColor3 = Color3.fromRGB(45, 45, 70),
+        BorderSizePixel = 0,
+    }, row)
+    corner(track, 2)
+
+    local fill = mk("Frame", {
+        Size = UDim2.new((Config[key]-min)/(max-min), 0, 1, 0),
+        BackgroundColor3 = Config.accent,
+        BorderSizePixel = 0,
+    }, track)
+    corner(fill, 2)
+    local fillGrad = gradient(fill, Config.accent, Config.accent2, 0)
+
+    local knob = mk("Frame", {
+        Size = UDim2.new(0, 12, 0, 12),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new((Config[key]-min)/(max-min), 0, 0.5, 0),
+        BackgroundColor3 = Color3.new(1,1,1),
+        BorderSizePixel = 0,
+    }, track)
+    corner(knob, 6)
+    local knobScale = mk("UIScale", { Scale = 1 }, knob)
+
+    local hit = mk("TextButton", {
+        Size = UDim2.new(1, 20, 0, 28),
+        Position = UDim2.new(0, -10, 0, 16),
+        BackgroundTransparency = 1,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 5,
+    }, row)
+
+    local function setValue(val, fire)
+        if isFloat then
+            Config[key] = math.floor(val * 100 + 0.5) / 100
+        else
+            Config[key] = math.floor(val + 0.5)
+        end
+        local cur = Config[key]
+        valLabel.Text = isFloat and string.format("%.2f", cur) or tostring(cur)
+        local rel = math.clamp((cur - min) / (max - min), 0, 1)
+        fill.Size = UDim2.new(rel, 0, 1, 0)
+        knob.Position = UDim2.new(rel, 0, 0.5, 0)
+        if fire and onChange then onChange(cur) end
+    end
+
+    sAs.UI.sliders[key] = { row = row, set = setValue, fill = fill, fillGrad = fillGrad }
+    setValue(Config[key], false)
+
+    local dragging = false
+    local function setFromX(x)
+        local rel = math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+        setValue(min + (max - min) * rel, true)
+    end
+
+    hit.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            tw(knobScale, 0.1, { Scale = 1.45 })
+            setFromX(i.Position.X)
+        end
+    end)
+
+    sAs.Services.UserInputService.InputChanged:Connect(function(i)
+        if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+            setFromX(i.Position.X)
+        end
+    end)
+
+    sAs.Services.UserInputService.InputEnded:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            if dragging then
+                dragging = false
+                tw(knobScale, 0.12, { Scale = 1 })
+            end
+        end
+    end)
+
+    sAs.registerSearch(row, tr(labelKey), parent, pageName)
+    return row
+end
+
+-- ================= CYCLE =================
+function sAs.makeCycle(parent, pageName, labelKey, y, key, options, onChange)
+    local row = mk("Frame", {
+        Size = UDim2.new(1, -20, 0, 28),
+        Position = UDim2.new(0, 10, 0, y),
+        BackgroundTransparency = 1,
+    }, parent)
+
+    local lbl = mk("TextLabel", {
+        Size = UDim2.new(1, -100, 1, 0),
+        BackgroundTransparency = 1,
+        Text = tr(labelKey),
+        TextColor3 = Color3.fromRGB(205,212,232),
+        Font = Enum.Font.Gotham,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }, row)
+    sAs.regText(lbl, labelKey)
+
+    local btn = mk("TextButton", {
+        Size = UDim2.new(0, 88, 0, 22),
+        Position = UDim2.new(1, -88, 0.5, -11),
+        BackgroundColor3 = Color3.fromRGB(35,35,52),
+        BackgroundTransparency = 0.15,
+        Text = "",
+        TextColor3 = Color3.fromRGB(230,235,255),
+        Font = Enum.Font.Gotham,
+        TextSize = 10,
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
+    }, row)
+    corner(btn, 7)
+    stroke(btn, Color3.fromRGB(100,115,170), 0.8, 1)
+    addBtnFx(btn)
+
+    local function refresh(anim)
+        local idx = Config[key] or 1
+        local opt = options[idx] or options[1]
+        btn.Text = tr(opt[1])
+        if anim then
+            tw(btn, 0.12, { BackgroundColor3 = Config.accent }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+            tw(btn, 0.2, { BackgroundColor3 = Color3.fromRGB(35,35,52) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+        end
+    end
+    sAs.UI.cycles[key] = { refresh = refresh, btn = btn }
+    refresh(false)
+
+    btn.MouseButton1Click:Connect(function()
+        local n = #options
+        Config[key] = ((Config[key] or 1) % n) + 1
+        refresh(true)
+        if onChange then onChange(Config[key]) end
+    end)
+
+    sAs.registerSearch(row, tr(labelKey), parent, pageName)
+    return row
+end
+
+-- ================= BUTTON =================
+function sAs.makeButton(parent, textKey, x, y, w, h, cb, rawText)
+    local b = mk("TextButton", {
+        Size = UDim2.new(0, w, 0, h),
+        Position = UDim2.new(0, x, 0, y),
+        BackgroundColor3 = Color3.fromRGB(35, 35, 52),
+        BackgroundTransparency = 0.15,
+        Text = rawText or tr(textKey),
+        TextColor3 = Color3.fromRGB(220,230,255),
+        Font = Enum.Font.Gotham,
+        TextSize = 12,
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
+    }, parent)
+    corner(b, 10)
+    stroke(b, Color3.fromRGB(100,115,170), 0.8, 1)
+    addBtnFx(b)
+    b.MouseButton1Click:Connect(cb or function() end)
+    if not rawText and textKey then sAs.regText(b, textKey) end
+    return b
+end
+
+-- ================= APPLY ACCENT =================
+function sAs.applyAccent()
+    local Config = sAs.Config
+    sAs.mainGrad.Color = ColorSequence.new(Config.accent, Config.accent2)
+    sAs.navHighlight.BackgroundColor3 = Config.accent
+    sAs.navHighlightGrad.Color = ColorSequence.new(Config.accent, Config.accent2)
+    sAs.bdot.BackgroundColor3 = Config.accent
+    sAs.bdotGrad.Color = ColorSequence.new(Config.accent, Config.accent2)
+    if sAs.floatStroke then
+        sAs.floatStroke.Color = Config.accent
+        sAs.floatStroke.Transparency = 0.6
+    end
+    if sAs.aimHoldBtn then
+        sAs.aimHoldBtn.BackgroundColor3 = Config.accent
+    end
+    for key, _ in pairs(sAs.UI.toggles) do sAs.refreshToggleVisual(key) end
+    for key, entry in pairs(sAs.UI.sliders) do
+        if entry.fill then entry.fill.BackgroundColor3 = Config.accent end
+        if entry.fillGrad then entry.fillGrad.Color = ColorSequence.new(Config.accent, Config.accent2) end
+    end
+    if sAs.fovFrame then
+        local st = sAs.fovFrame:FindFirstChildOfClass("UIStroke")
+        if st then st.Color = Config.accent end
+    end
+end
+
+-- ================= APPLY LANGUAGE =================
+function sAs.applyLanguage()
+    for _, ref in ipairs(sAs.langRefs) do
+        local o = ref.obj
+        if o and o.Parent then
+            local prefix = o:GetAttribute("Prefix") or ""
+            o.Text = prefix .. tr(ref.key)
+        end
+    end
+    sAs.searchBox.PlaceholderText = tr("search")
+    if sAs.cfgInput then sAs.cfgInput.PlaceholderText = tr("cfg_ph") end
+    for key, btn in pairs(sAs.navButtons) do
+        local icon = btn:GetAttribute("NavIcon") or ""
+        btn.Text = "  " .. icon .. "   " .. tr(key)
+    end
+    if sAs.pageTitleRef and sAs.currentPage then
+        sAs.pageTitleRef.Text = tr(sAs.currentPage)
+    end
+end
+
+-- ================= SEARCH FILTER =================
+function sAs.applySearch()
+    local q = string.lower(sAs.searchBox.Text or "")
+    local cardHasMatch = {}
+    for _, e in ipairs(sAs.searchEntries) do
+        local match = (q == "") or (e.text:find(q, 1, true) ~= nil)
+        e.row.Visible = match
+        if match then cardHasMatch[e.card] = true end
+    end
+    for _, e in ipairs(sAs.searchEntries) do
+        if e.card then
+            e.card.Visible = (q == "") or (cardHasMatch[e.card] == true)
+        end
+    end
+end
+
+sAs.searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+    if sAs.applySearch then sAs.applySearch() end
+end)
+
+print("[sAs_pop v6] PART 2 loaded")
+-- ============================================================
+-- sAs_pop PREMIUM v6.0 — PART 3: PAGES HOME & VISUALS
+-- ============================================================
+-- Содержит:
+--   * Страница «Главная»: профиль, статистика, быстрые действия
+--   * Страница «Визуал»: ESP, Chams, World & Camera, Style
+--   * Все тумблеры/слайдеры/циклы для визуалов
+-- ============================================================
+
+local Config = sAs.Config
+local tr = sAs.tr
+local mk = sAs.mk
+local corner = sAs.corner
+local stroke = sAs.stroke
+local gradient = sAs.gradient
+local tw = sAs.tw
+local LP = sAs.Services.LP
+local Lighting = sAs.Services.Lighting
+local CAM = sAs.Services.CAM
+
+-- forward
+sAs.saveConfig = sAs.saveConfig or function() end
+sAs.loadConfig = sAs.loadConfig or function() end
+sAs.refreshCfgList = sAs.refreshCfgList or function() end
+
+-- ================= ГЛАВНАЯ =================
+local homeScroll, homeHolder = sAs.createPage("home")
+
+local profileCard = sAs.makeCard(homeScroll, "home", "profile", 0, 0, 282, 170)
+
+local avatar = mk("Frame", {
+    Size = UDim2.new(0, 48, 0, 48),
+    Position = UDim2.new(0, 14, 0, 38),
+    BackgroundColor3 = Config.accent,
+    BorderSizePixel = 0,
+}, profileCard)
+corner(avatar, 24)
+gradient(avatar, Config.accent, Config.accent2, 45)
+
+mk("TextLabel", {
+    Size = UDim2.new(1,0,1,0),
+    BackgroundTransparency = 1,
+    Text = string.sub(LP.Name,1,1):upper(),
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.GothamBold,
+    TextSize = 20,
+}, avatar)
+
+mk("TextLabel", {
+    Size = UDim2.new(1, -80, 0, 20),
+    Position = UDim2.new(0, 72, 0, 40),
+    BackgroundTransparency = 1,
+    Text = LP.DisplayName,
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.GothamBold,
+    TextSize = 13,
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, profileCard)
+
+local premLbl = mk("TextLabel", {
+    Size = UDim2.new(1, -80, 0, 16),
+    Position = UDim2.new(0, 72, 0, 60),
+    BackgroundTransparency = 1,
+    Text = tr("premium"),
+    TextColor3 = Color3.fromRGB(140,160,240),
+    Font = Enum.Font.Gotham,
+    TextSize = 10,
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, profileCard)
+sAs.regText(premLbl, "premium")
+
+local statsBox = mk("Frame", {
+    Size = UDim2.new(1, -28, 0, 56),
+    Position = UDim2.new(0, 14, 0, 94),
+    BackgroundColor3 = Color3.fromRGB(28, 28, 42),
+    BackgroundTransparency = 0.3,
+    BorderSizePixel = 0,
+}, profileCard)
+corner(statsBox, 10)
+
+local activeCountLbl
+local function statCol(x, val, lblKey, isDynamic)
+    local v = mk("TextLabel", {
+        Size = UDim2.new(0, 80, 0, 22),
+        Position = UDim2.new(0, x, 0, 6),
+        BackgroundTransparency = 1,
+        Text = val,
+        TextColor3 = Color3.new(1,1,1),
+        Font = Enum.Font.GothamBold,
+        TextSize = 14,
+        Parent = statsBox,
+    })
+    local l = mk("TextLabel", {
+        Size = UDim2.new(0, 80, 0, 14),
+        Position = UDim2.new(0, x, 0, 30),
+        BackgroundTransparency = 1,
+        Text = tr(lblKey),
+        TextColor3 = Color3.fromRGB(130,140,170),
+        Font = Enum.Font.Gotham,
+        TextSize = 9,
+        Parent = statsBox,
+    })
+    sAs.regText(l, lblKey)
+    if isDynamic then return v end
+end
+
+activeCountLbl = statCol(10, "0", "active", true)
+sAs.activeCountLbl = activeCountLbl
+local fpsStatLbl = statCol(95, "60", "fps", true)
+sAs.fpsStatLbl = fpsStatLbl
+local pingStatLbl = statCol(180, "0", "ping", true)
+sAs.pingStatLbl = pingStatLbl
+
+local quickCard = sAs.makeCard(homeScroll, "home", "quick", 295, 0, 282, 170)
+
+sAs.makeButton(quickCard, "panic", 12, 36, 258, 32, function()
+    sAs.alive = false
+    pcall(function()
+        Lighting.Brightness = 2
+        Lighting.Ambient = Color3.fromRGB(70,70,70)
+        Lighting.ClockTime = 14
+    end)
+    if LP.Character then
+        local hum = LP.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            hum.WalkSpeed = 16
+            hum.JumpPower = 50
+            hum.UseJumpPower = false
+        end
+        for _, p in ipairs(LP.Character:GetDescendants()) do
+            if p:IsA("BasePart") then p.CanCollide = true end
+        end
+    end
+    if sAs.Chams then
+        for _, hl in pairs(sAs.Chams) do
+            if hl then pcall(function() hl:Destroy() end) end
+        end
+    end
+    if sAs.ESP then
+        for model, v in pairs(sAs.ESP) do
+            pcall(function() sAs.destroyVisual(v) end)
+        end
+    end
+    pcall(function() sAs.visualGui:Destroy() end)
+    pcall(function() sAs.gui:Destroy() end)
+end)
+
+sAs.makeButton(quickCard, "reset", 12, 76, 258, 32, function()
+    Config.esp_players = false
+    Config.esp_monsters = false
+    Config.esp_loot = false
+    Config.esp_sellers = false
+    Config.esp_crates = false
+    Config.esp_skeleton = false
+    Config.esp_tracers = false
+    Config.waypoints = false
+    Config.chams = false
+    Config.aim = false
+    Config.speedhack = false
+    Config.noclip = false
+    Config.fly = false
+    Config.fullbright = false
+    Config.inf_jump = false
+    Config.jumphack = false
+    Lighting.Brightness = 2
+    Lighting.Ambient = Color3.fromRGB(70,70,70)
+    Lighting.ClockTime = 14
+    if CAM then CAM.FieldOfView = 90 end
+    sAs.syncAllUI()
+end)
+
+sAs.makeButton(quickCard, "save", 12, 116, 258, 32, function()
+    if sAs.saveConfig then sAs.saveConfig("Default") end
+end)
+
+-- ================= ВИЗУАЛ =================
+local visScroll, visHolder = sAs.createPage("visuals")
+
+-- Карта ESP
+local espCard = sAs.makeCard(visScroll, "visuals", "esp_card", 0, 0, 282, 550)
+
+sAs.makeToggle(espCard, "visuals", "esp_players", 30, "esp_players")
+sAs.makeToggle(espCard, "visuals", "esp_monsters", 56, "esp_monsters")
+sAs.makeToggle(espCard, "visuals", "esp_loot", 82, "esp_loot")
+sAs.makeToggle(espCard, "visuals", "esp_sellers", 108, "esp_sellers")
+sAs.makeToggle(espCard, "visuals", "esp_crates", 134, "esp_crates")
+sAs.makeToggle(espCard, "visuals", "esp_box", 160, "esp_box")
+sAs.makeToggle(espCard, "visuals", "esp_bg", 186, "esp_bg")
+sAs.makeToggle(espCard, "visuals", "esp_glow", 212, "esp_glow")
+sAs.makeToggle(espCard, "visuals", "esp_health", 238, "esp_health")
+sAs.makeToggle(espCard, "visuals", "esp_name", 264, "esp_name")
+sAs.makeToggle(espCard, "visuals", "esp_dist", 290, "esp_dist")
+sAs.makeToggle(espCard, "visuals", "esp_hp_text", 316, "esp_hp_text")
+sAs.makeToggle(espCard, "visuals", "esp_skeleton", 342, "esp_skeleton")
+sAs.makeToggle(espCard, "visuals", "esp_tracers", 368, "esp_tracers")
+sAs.makeCycle(espCard, "visuals", "tracer_pos", 394, "tracer_pos", {
+    {"t_low", 1}, {"t_center", 2}, {"t_top", 3}
+})
+sAs.makeToggle(espCard, "visuals", "waypoints", 422, "waypoints")
+sAs.makeToggle(espCard, "visuals", "esp_team_check", 448, "esp_team_check")
+sAs.makeSlider(espCard, "visuals", "esp_size", 476, 40, 200, "esp_size")
+sAs.makeSlider(espCard, "visuals", "box_thick", 514, 1, 4, "box_thick", nil, true)
+
+local espCard2 = sAs.makeCard(visScroll, "visuals", "esp_card", 0, 566, 282, 190)
+sAs.makeSlider(espCard2, "visuals", "skel_thick", 30, 1, 4, "skel_thick", nil, true)
+sAs.makeSlider(espCard2, "visuals", "tracer_thick", 68, 1, 4, "tracer_thick", nil, true)
+sAs.makeSlider(espCard2, "visuals", "esp_max_dist", 106, 50, 2000, "esp_max_dist")
+sAs.makeSlider(espCard2, "visuals", "waypoint_radius", 144, 80, 300, "waypoint_radius")
+
+-- Chams
+local chamsCard = sAs.makeCard(visScroll, "visuals", "chams_card", 295, 0, 282, 270)
+sAs.makeToggle(chamsCard, "visuals", "chams_en", 30, "chams")
+sAs.makeToggle(chamsCard, "visuals", "chams_pl", 56, "chams_players")
+sAs.makeToggle(chamsCard, "visuals", "chams_mon", 82, "chams_monsters")
+sAs.makeToggle(chamsCard, "visuals", "chams_outline", 108, "chams_outline")
+sAs.makeToggle(chamsCard, "visuals", "chams_ontop", 134, "chams_on_top")
+sAs.makeToggle(chamsCard, "visuals", "chams_hp", 160, "chams_health_color")
+sAs.makeSlider(chamsCard, "visuals", "chams_range", 190, 50, 1500, "chams_range")
+sAs.makeSlider(chamsCard, "visuals", "chams_max", 228, 5, 30, "chams_max")
+
+-- World & Camera
+local worldCard = sAs.makeCard(visScroll, "visuals", "world_card", 295, 282, 282, 160)
+sAs.makeToggle(worldCard, "visuals", "fullbright", 30, "fullbright", function(v)
+    if v then
+        Lighting.Brightness = Config.light_brightness
+        Lighting.ClockTime = 12
+        Lighting.Ambient = Color3.fromRGB(150,150,150)
+    else
+        Lighting.Brightness = 2
+        Lighting.ClockTime = 14
+        Lighting.Ambient = Color3.fromRGB(70,70,70)
+    end
+end)
+sAs.makeSlider(worldCard, "visuals", "light_bright", 60, 1, 10, "light_brightness", function(v)
+    if Config.fullbright then Lighting.Brightness = v end
+end)
+sAs.makeSlider(worldCard, "visuals", "cam_fov", 98, 60, 120, "cam_fov", function(v)
+    if CAM then CAM.FieldOfView = v end
+end)
+
+-- Chams fill transparency
+local chamsCard2 = sAs.makeCard(visScroll, "visuals", "chams_card", 295, 454, 282, 74)
+sAs.makeSlider(chamsCard2, "visuals", "chams_fill", 30, 0, 100, "chams_fill_trans")
+
+-- Style card
+local styleCard = sAs.makeCard(visScroll, "visuals", "style_card", 0, 768, 282, 68)
+local previewRow = mk("Frame", {
+    Size = UDim2.new(1, -20, 0, 30),
+    Position = UDim2.new(0, 10, 0, 30),
+    BackgroundTransparency = 1,
+}, styleCard)
+
+local function styleDot(x, c, c2)
+    local b = mk("TextButton", {
+        Size = UDim2.new(0, 24, 0, 24),
+        Position = UDim2.new(0, x, 0.5, -12),
+        BackgroundColor3 = c,
+        Text = "",
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
+    }, previewRow)
+    corner(b, 12)
+    sAs.addBtnFx(b)
     b.MouseButton1Click:Connect(function()
-        Config.theme = th.id
-        local t = THEMES[th.id]
-        Config.accent = t.accent
-        tween(main, 0.25, { BackgroundColor3 = t.bg, BackgroundTransparency = t.bgT })
-        tween(sidebar, 0.25, { BackgroundColor3 = t.sideBg, BackgroundTransparency = t.sideT })
-        for _, c in ipairs(Theme.Cards) do tween(c, 0.25, { BackgroundColor3 = t.cardBg, BackgroundTransparency = t.cardT }) end
-        for _, mt in ipairs(Theme.MainTexts) do tween(mt, 0.25, { TextColor3 = t.text }) end
-        for _, mm in ipairs(Theme.MutedTexts) do tween(mm, 0.25, { TextColor3 = t.muted }) end
-        for _, cn in ipairs(Theme.Corners) do tween(cn, 0.25, { CornerRadius = UDim.new(0, t.corner) }) end
-        for _, a in ipairs(Theme.Accents) do
-            if a:IsA("TextLabel") then tween(a, 0.25, { TextColor3 = t.accent })
-            else tween(a, 0.25, { BackgroundColor3 = t.accent }) end
+        Config.accent = c
+        Config.accent2 = c2
+        sAs.applyAccent()
+    end)
+    return b
+end
+
+styleDot(0, Color3.fromRGB(239,68,68), Color3.fromRGB(255,140,90))
+styleDot(30, Color3.fromRGB(130,120,255), Color3.fromRGB(90,150,255))
+styleDot(60, Color3.fromRGB(80,220,160), Color3.fromRGB(120,255,200))
+styleDot(90, Color3.fromRGB(255,190,70), Color3.fromRGB(255,110,70))
+
+local styleLbl = mk("TextLabel", {
+    Size = UDim2.new(0, 160, 1, 0),
+    Position = UDim2.new(0, 122, 0, 0),
+    BackgroundTransparency = 1,
+    Text = tr("style_acc"),
+    TextColor3 = Color3.fromRGB(160,170,200),
+    Font = Enum.Font.Gotham,
+    TextSize = 10,
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, previewRow)
+sAs.regText(styleLbl, "style_acc")
+
+print("[sAs_pop v6] PART 3 loaded")
+-- ============================================================
+-- sAs_pop PREMIUM v6.0 — PART 4: PAGES AIM & MISC
+-- ============================================================
+-- Содержит:
+--   * Страница «Аим»: все настройки аима
+--   * Страница «Прочее»: движение, спидхак, jump, noclip, fly
+-- ============================================================
+
+local Config = sAs.Config
+local tr = sAs.tr
+local mk = sAs.mk
+local LP = sAs.Services.LP
+
+-- ================= АИМ =================
+local aimScroll, aimHolder = sAs.createPage("aim")
+
+local aimCard = sAs.makeCard(aimScroll, "aim", "aim_card", 0, 0, 282, 370)
+
+sAs.makeToggle(aimCard, "aim", "aim_en", 30, "aim")
+sAs.makeToggle(aimCard, "aim", "aim_pl", 56, "aim_players")
+sAs.makeToggle(aimCard, "aim", "aim_mon", 82, "aim_monsters")
+sAs.makeCycle(aimCard, "aim", "aim_part", 110, "aim_part", {
+    {"p_head", 1}, {"p_torso", 2}, {"p_near", 3}
+})
+sAs.makeToggle(aimCard, "aim", "aim_hold", 138, "aim_hold")
+sAs.makeToggle(aimCard, "aim", "aim_circle", 164, "aim_circle")
+sAs.makeToggle(aimCard, "aim", "aim_vis", 190, "aim_vis_check")
+sAs.makeToggle(aimCard, "aim", "aim_team", 216, "aim_team_check")
+sAs.makeSlider(aimCard, "aim", "aim_fov", 246, 20, 300, "aim_fov")
+sAs.makeSlider(aimCard, "aim", "aim_smooth", 284, 1, 30, "aim_smooth")
+sAs.makeSlider(aimCard, "aim", "aim_max_dist", 322, 50, 1500, "aim_max_dist")
+
+-- ================= ПРОЧЕЕ =================
+local miscScroll, miscHolder = sAs.createPage("misc")
+
+local moveCard = sAs.makeCard(miscScroll, "misc", "misc_card", 0, 0, 282, 330)
+
+sAs.makeToggle(moveCard, "misc", "speedhack", 30, "speedhack")
+sAs.makeSlider(moveCard, "misc", "speed", 62, 16, 300, "speed")
+
+sAs.makeToggle(moveCard, "misc", "jumphack", 100, "jumphack", function(v)
+    local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.UseJumpPower = v
+        if v then hum.JumpPower = Config.jump_power end
+    end
+end)
+sAs.makeSlider(moveCard, "misc", "jump_power", 132, 50, 500, "jump_power", function(v)
+    local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+    if hum and Config.jumphack then hum.JumpPower = v end
+end)
+
+sAs.makeToggle(moveCard, "misc", "inf_jump", 170, "inf_jump")
+sAs.makeToggle(moveCard, "misc", "noclip", 196, "noclip", function(v)
+    if LP.Character then
+        for _, p in ipairs(LP.Character:GetDescendants()) do
+            if p:IsA("BasePart") then p.CanCollide = not v end
         end
-        bdot.BackgroundColor3 = t.accent; dot.BackgroundColor3 = t.accent; logo.TextColor3 = t.accent
-        for tid, d in pairs(tabBtns) do
-            local isA = (tid == currentTab)
-            tween(d.btn, 0.25, { BackgroundColor3 = isA and t.activeBg or t.accent, BackgroundTransparency = isA and t.activeT or 1 })
-            tween(d.lbl, 0.25, { TextColor3 = isA and t.text or t.muted })
-            tween(d.ico, 0.25, { TextColor3 = isA and t.accent or t.muted })
+    end
+end)
+
+sAs.makeToggle(moveCard, "misc", "fly", 222, "fly")
+sAs.makeSlider(moveCard, "misc", "fly_speed", 256, 10, 250, "fly_speed")
+
+print("[sAs_pop v6] PART 4 loaded")
+-- ============================================================
+-- sAs_pop PREMIUM v6.0 — PART 5: PAGES CONFIGS & SETTINGS + HUD/FLOAT
+-- ============================================================
+-- Содержит:
+--   * Страница «Конфиги»: менеджер, экспорт/импорт
+--   * Страница «Настройки»: внешний вид, темы, акценты, язык
+--   * HUD (FPS/пинг/актив)
+--   * Плавающая кнопка
+--   * Кнопки AIM Hold, Fly Up/Down
+-- ============================================================
+
+local Config = sAs.Config
+local tr = sAs.tr
+local mk = sAs.mk
+local corner = sAs.corner
+local stroke = sAs.stroke
+local gradient = sAs.gradient
+local tw = sAs.tw
+local HttpService = sAs.Services.HttpService
+local CAM = sAs.Services.CAM
+local hasFS = sAs.hasFS
+
+-- ================= КОНФИГИ =================
+local cfgScroll, cfgHolder = sAs.createPage("configs")
+
+local cfgCard = sAs.makeCard(cfgScroll, "configs", "cfg_card", 0, 0, 360, 320)
+
+sAs.cfgInput = mk("TextBox", {
+    Size = UDim2.new(1, -100, 0, 30),
+    Position = UDim2.new(0, 12, 0, 34),
+    BackgroundColor3 = Color3.fromRGB(28,28,42),
+    BackgroundTransparency = 0.2,
+    PlaceholderText = tr("cfg_ph"),
+    Text = "",
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.Gotham,
+    TextSize = 12,
+    BorderSizePixel = 0,
+    ClearTextOnFocus = false,
+}, cfgCard)
+corner(sAs.cfgInput, 8)
+
+sAs.cfgs = {}
+local cfgListHolder = mk("Frame", {
+    Size = UDim2.new(1, -24, 0, 190),
+    Position = UDim2.new(0, 12, 0, 74),
+    BackgroundTransparency = 1,
+}, cfgCard)
+
+function sAs.saveConfig(name)
+    if not name or name == "" then return end
+    local data = {}
+    for k, v in pairs(Config) do
+        if type(v) ~= "function" then
+            if typeof(v) == "Color3" then
+                data[k] = { r = v.R, g = v.G, b = v.B, isColor = true }
+            else
+                data[k] = v
+            end
         end
-        showToast("toast_theme", t.accent)
+    end
+    local ok, enc = pcall(function() return HttpService:JSONEncode(data) end)
+    if ok then
+        sAs.cfgs[name] = enc
+        local ok2, all = pcall(function() return HttpService:JSONEncode(sAs.cfgs) end)
+        if ok2 and hasFS then
+            pcall(function() writefile("sAs_pop_configs.json", all) end)
+        end
+        sAs.refreshCfgList()
+    end
+end
+
+function sAs.loadConfig(name)
+    if not sAs.cfgs[name] then return end
+    local ok, dec = pcall(function() return HttpService:JSONDecode(sAs.cfgs[name]) end)
+    if ok and type(dec) == "table" then
+        for k, v in pairs(dec) do
+            if Config[k] ~= nil then
+                if type(v) == "table" and v.isColor then
+                    Config[k] = Color3.new(v.r, v.g, v.b)
+                else
+                    Config[k] = v
+                end
+            end
+        end
+        sAs.main.BackgroundColor3 = Config.bg
+        sAs.main.BackgroundTransparency = Config.glass / 100
+        sAs.mainCorner.CornerRadius = UDim.new(0, Config.corner)
+        sAs.mainScale.Scale = Config.menu_scale / 100
+        if CAM then CAM.FieldOfView = Config.cam_fov end
+        sAs.applyAccent()
+        sAs.syncAllUI()
+    end
+end
+
+function sAs.refreshCfgList()
+    for _, ch in ipairs(cfgListHolder:GetChildren()) do ch:Destroy() end
+    local i = 0
+    for name, _ in pairs(sAs.cfgs) do
+        i += 1
+        local row = mk("Frame", {
+            Size = UDim2.new(1, 0, 0, 32),
+            Position = UDim2.new(0, 0, 0, (i-1)*36),
+            BackgroundColor3 = Color3.fromRGB(28,28,42),
+            BackgroundTransparency = 0.35,
+            BorderSizePixel = 0,
+        }, cfgListHolder)
+        corner(row, 8)
+        mk("TextLabel", {
+            Size = UDim2.new(0, 140, 1, 0),
+            Position = UDim2.new(0, 8, 0, 0),
+            BackgroundTransparency = 1,
+            Text = name,
+            TextColor3 = Color3.new(1,1,1),
+            Font = Enum.Font.Gotham,
+            TextSize = 12,
+            TextXAlignment = Enum.TextXAlignment.Left,
+        }, row)
+        sAs.makeButton(row, "cfg_load", 160, 4, 76, 24, function() sAs.loadConfig(name) end)
+        sAs.makeButton(row, "cfg_del", 242, 4, 72, 24, function()
+            sAs.cfgs[name] = nil
+            sAs.refreshCfgList()
+        end)
+    end
+end
+
+sAs.makeButton(cfgCard, "save", 268, 34, 80, 30, function()
+    sAs.saveConfig(sAs.cfgInput.Text ~= "" and sAs.cfgInput.Text or ("Config_" .. os.time()))
+end)
+
+sAs.makeButton(cfgCard, "cfg_create", 12, 276, 160, 26, function()
+    sAs.saveConfig("Config_" .. math.random(100,999))
+end)
+
+-- Экспорт/импорт
+local expCard = sAs.makeCard(cfgScroll, "configs", "io_card", 375, 0, 205, 130)
+
+sAs.makeButton(expCard, "io_exp", 12, 34, 180, 30, function()
+    local data = {}
+    for k, v in pairs(Config) do
+        if type(v) ~= "function" then
+            if typeof(v) == "Color3" then
+                data[k] = { r = v.R, g = v.G, b = v.B, isColor = true }
+            else
+                data[k] = v
+            end
+        end
+    end
+    local ok, s = pcall(function() return HttpService:JSONEncode(data) end)
+    if ok and setclipboard then pcall(function() setclipboard(s) end) end
+end)
+
+sAs.makeButton(expCard, "io_imp", 12, 70, 180, 30, function()
+    if not getclipboard then return end
+    local s = getclipboard()
+    if not s or s == "" then return end
+    local ok, dec = pcall(function() return HttpService:JSONDecode(s) end)
+    if ok and type(dec) == "table" then
+        for k, v in pairs(dec) do
+            if Config[k] ~= nil then
+                if type(v) == "table" and v.isColor then
+                    Config[k] = Color3.new(v.r, v.g, v.b)
+                else
+                    Config[k] = v
+                end
+            end
+        end
+        sAs.syncAllUI()
+        sAs.applyAccent()
+        if CAM then CAM.FieldOfView = Config.cam_fov end
+    end
+end)
+
+-- init configs
+do
+    if hasFS then
+        pcall(function()
+            if isfile("sAs_pop_configs.json") then
+                sAs.cfgs = HttpService:JSONDecode(readfile("sAs_pop_configs.json")) or {}
+            end
+        end)
+    end
+    if not next(sAs.cfgs) then
+        sAs.cfgs["Default"] = "{}"
+        sAs.cfgs["PvP"] = "{}"
+        sAs.cfgs["Farm"] = "{}"
+    end
+    sAs.refreshCfgList()
+end
+
+-- ================= НАСТРОЙКИ =================
+local setScroll, setHolder = sAs.createPage("settings")
+
+local lookCard = sAs.makeCard(setScroll, "settings", "look_card", 0, 0, 282, 200)
+
+sAs.makeSlider(lookCard, "settings", "look_glass", 30, 0, 50, "glass", function(v)
+    if sAs.menuOpen then sAs.main.BackgroundTransparency = v / 100 end
+end)
+
+sAs.makeSlider(lookCard, "settings", "look_corner", 68, 0, 30, "corner", function(v)
+    sAs.mainCorner.CornerRadius = UDim.new(0, v)
+end)
+
+sAs.makeSlider(lookCard, "settings", "look_scale", 106, 70, 130, "menu_scale", function(v)
+    local base = v / 100
+    sAs.mainScale.Scale = sAs.menuOpen and base or base * 0.85
+end)
+
+sAs.makeToggle(lookCard, "settings", "ui_hud", 146, "hud_visible", function(v)
+    if sAs.hudFrame then sAs.hudFrame.Visible = v end
+end)
+
+-- Тема и акцент
+local themeCard = sAs.makeCard(setScroll, "settings", "theme_card", 295, 0, 282, 200)
+
+local thLbl = mk("TextLabel", {
+    Size = UDim2.new(0, 150, 0, 14),
+    Position = UDim2.new(0, 12, 0, 30),
+    BackgroundTransparency = 1,
+    Text = tr("theme_lbl"),
+    TextColor3 = Color3.fromRGB(150,160,190),
+    Font = Enum.Font.Gotham,
+    TextSize = 9,
+}, themeCard)
+sAs.regText(thLbl, "theme_lbl")
+
+local themes = {
+    {"th_glass", "glass", Color3.fromRGB(13,13,19)},
+    {"th_midnight", "midnight", Color3.fromRGB(8,10,24)},
+    {"th_crimson", "crimson", Color3.fromRGB(24,8,14)},
+    {"th_dark", "dark", Color3.fromRGB(8,8,10)},
+    {"th_light", "light", Color3.fromRGB(205,210,225)},
+}
+
+for i, th in ipairs(themes) do
+    local b = sAs.makeButton(themeCard, th[1], 12 + ((i-1)%3)*86, 48 + math.floor((i-1)/3)*30, 80, 24, function()
+        Config.theme = th[2]
+        Config.bg = th[3]
+        sAs.main.BackgroundColor3 = th[3]
+    end)
+    b.TextSize = 10
+end
+
+local accLbl = mk("TextLabel", {
+    Size = UDim2.new(0, 150, 0, 14),
+    Position = UDim2.new(0, 12, 0, 114),
+    BackgroundTransparency = 1,
+    Text = tr("accent_lbl"),
+    TextColor3 = Color3.fromRGB(150,160,190),
+    Font = Enum.Font.Gotham,
+    TextSize = 9,
+}, themeCard)
+sAs.regText(accLbl, "accent_lbl")
+
+local palette = {
+    {Color3.fromRGB(239,68,68), Color3.fromRGB(255,140,90)},
+    {Color3.fromRGB(255,130,80), Color3.fromRGB(255,200,100)},
+    {Color3.fromRGB(130,120,255), Color3.fromRGB(90,150,255)},
+    {Color3.fromRGB(90,130,255), Color3.fromRGB(80,210,255)},
+    {Color3.fromRGB(90,220,140), Color3.fromRGB(150,255,190)},
+    {Color3.fromRGB(255,90,180), Color3.fromRGB(255,150,210)},
+    {Color3.fromRGB(255,190,70), Color3.fromRGB(255,110,70)},
+    {Color3.fromRGB(160,160,180), Color3.fromRGB(220,220,240)},
+}
+
+for i, c in ipairs(palette) do
+    local dot = mk("TextButton", {
+        Size = UDim2.new(0, 22, 0, 22),
+        Position = UDim2.new(0, 12 + ((i-1)%8)*26, 0, 138 + math.floor((i-1)/8)*28),
+        BackgroundColor3 = c[1],
+        Text = "",
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
+    }, themeCard)
+    corner(dot, 11)
+    sAs.addBtnFx(dot)
+    dot.MouseButton1Click:Connect(function()
+        Config.accent = c[1]
+        Config.accent2 = c[2]
+        sAs.applyAccent()
     end)
 end
-makeColor(gS3, "col_accent")
 
--- AIM CIRCLE
-local aimCircleGui = mk("ScreenGui", { Name="sAs_pop_AimCircle", ResetOnSpawn=false, DisplayOrder=900, IgnoreGuiInset=true }, PARENT)
-local aimC = mk("Frame", { AnchorPoint=Vector2.new(0.5,0.5), Position=UDim2.new(0.5,0,0.5,0), Size=UDim2.new(0, Config.aim_fov*2, 0, Config.aim_fov*2), BackgroundTransparency=1, BorderSizePixel=0 }, aimCircleGui)
-local aimS = mk("UIStroke", { Thickness=2, Transparency=0.3, Color=Config.accent }, aimC)
-corner(aimC, 999)
--- ESP + CHAMS + AIM
-local espCache, chamsCache, monsters = {}, {}, {}
-local function isAlive(m) local h = m:FindFirstChildOfClass("Humanoid"); return h and h.Health > 0 end
+-- Язык
+local langCard = sAs.makeCard(setScroll, "settings", "ui_card", 0, 214, 282, 110)
+
+local langLbl = mk("TextLabel", {
+    Size = UDim2.new(0, 150, 0, 14),
+    Position = UDim2.new(0, 12, 0, 30),
+    BackgroundTransparency = 1,
+    Text = tr("ui_lang"),
+    TextColor3 = Color3.fromRGB(150,160,190),
+    Font = Enum.Font.Gotham,
+    TextSize = 9,
+}, langCard)
+sAs.regText(langLbl, "ui_lang")
+
+sAs.makeButton(langCard, "rus", 12, 50, 120, 28, function()
+    Config.language = "RU"
+    sAs.applyLanguage()
+end)
+
+sAs.makeButton(langCard, "eng", 144, 50, 120, 28, function()
+    Config.language = "EN"
+    sAs.applyLanguage()
+end)
+
+-- ================= HUD & FLOAT =================
+sAs.hudFrame = mk("Frame", {
+    Size = UDim2.new(0, 280, 0, 22),
+    Position = UDim2.new(0.5, -140, 0, 6),
+    BackgroundColor3 = Color3.fromRGB(13,13,19),
+    BackgroundTransparency = 0.35,
+    BorderSizePixel = 0,
+    Visible = Config.hud_visible,
+}, sAs.gui)
+corner(sAs.hudFrame, 8)
+
+sAs.hudText = mk("TextLabel", {
+    Size = UDim2.new(1, -10, 1, 0),
+    Position = UDim2.new(0, 5, 0, 0),
+    BackgroundTransparency = 1,
+    Text = "sAs_pop  |  60 FPS  |  0 ms",
+    TextColor3 = Color3.fromRGB(185,200,255),
+    Font = Enum.Font.Gotham,
+    TextSize = 10,
+}, sAs.hudFrame)
+
+-- Плавающая кнопка
+sAs.floatBtn = mk("TextButton", {
+    Size = UDim2.new(0, 46, 0, 46),
+    Position = UDim2.new(1, -66, 1, -66),
+    BackgroundColor3 = Color3.fromRGB(20, 20, 32),
+    BackgroundTransparency = 0.1,
+    Text = "sAs",
+    TextColor3 = Color3.fromRGB(240,240,255),
+    Font = Enum.Font.GothamBold,
+    TextSize = 12,
+    BorderSizePixel = 0,
+    AutoButtonColor = false,
+}, sAs.gui)
+corner(sAs.floatBtn, 23)
+sAs.floatStroke = stroke(sAs.floatBtn, Config.accent, 0.6, 1.5)
+sAs.addBtnFx(sAs.floatBtn)
+sAs.floatBtn.MouseButton1Click:Connect(function()
+    sAs.setMenuOpen(not sAs.menuOpen)
+end)
+
+-- AIM Hold кнопка
+sAs.aimHoldBtn = mk("TextButton", {
+    Size = UDim2.new(0, 54, 0, 54),
+    Position = UDim2.new(1, -74, 1, -130),
+    BackgroundColor3 = Config.accent,
+    BackgroundTransparency = 0.35,
+    Text = "AIM",
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.GothamBold,
+    TextSize = 11,
+    BorderSizePixel = 0,
+    AutoButtonColor = false,
+    Visible = false,
+}, sAs.gui)
+corner(sAs.aimHoldBtn, 27)
+stroke(sAs.aimHoldBtn, Config.accent, 0.3, 1.5)
+
+sAs.aimHeld = false
+sAs.aimHoldBtn.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+        sAs.aimHeld = true
+    end
+end)
+sAs.aimHoldBtn.InputEnded:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+        sAs.aimHeld = false
+    end
+end)
+
+-- Fly кнопки
+sAs.flyUpBtn = mk("TextButton", {
+    Size = UDim2.new(0, 40, 0, 40),
+    Position = UDim2.new(1, -60, 1, -190),
+    BackgroundColor3 = Color3.fromRGB(30,30,48),
+    BackgroundTransparency = 0.25,
+    Text = "▲",
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.GothamBold,
+    TextSize = 16,
+    BorderSizePixel = 0,
+    AutoButtonColor = false,
+    Visible = false,
+}, sAs.gui)
+corner(sAs.flyUpBtn, 20)
+
+sAs.flyDownBtn = mk("TextButton", {
+    Size = UDim2.new(0, 40, 0, 40),
+    Position = UDim2.new(1, -110, 1, -190),
+    BackgroundColor3 = Color3.fromRGB(30,30,48),
+    BackgroundTransparency = 0.25,
+    Text = "▼",
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.GothamBold,
+    TextSize = 16,
+    BorderSizePixel = 0,
+    AutoButtonColor = false,
+    Visible = false,
+}, sAs.gui)
+corner(sAs.flyDownBtn, 20)
+
+sAs.flyUpHeld, sAs.flyDownHeld = false, false
+
+sAs.flyUpBtn.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+        sAs.flyUpHeld = true
+    end
+end)
+sAs.flyUpBtn.InputEnded:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+        sAs.flyUpHeld = false
+    end
+end)
+sAs.flyDownBtn.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+        sAs.flyDownHeld = true
+    end
+end)
+sAs.flyDownBtn.InputEnded:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+        sAs.flyDownHeld = false
+    end
+end)
+
+print("[sAs_pop v6] PART 5 loaded")
+-- ============================================================
+-- sAs_pop PREMIUM v6.0 — PART 6: VISUAL ENGINE
+-- ============================================================
+-- Содержит:
+--   * FOV-круг
+--   * Утилиты: isMob / isLoot / isSeller / isCrate / isSameTeam / getParts / getModelHealth / rayVisible
+--   * Скелет: R15 / R6 / Motor6D
+--   * createVisualObjects / destroyVisual / updateVisual / updateLine
+--   * Scanner (GetDescendants)
+--   * Chams с лимитером
+--   * Aim target finder
+--   * Main RenderStepped loop
+-- ============================================================
+
+local Config = sAs.Config
+local mk = sAs.mk
+local corner = sAs.corner
+local stroke = sAs.stroke
+local gradient = sAs.gradient
+local tw = sAs.tw
+local LP = sAs.Services.LP
+local CAM = sAs.Services.CAM
+local Workspace = sAs.Services.Workspace
+local Players = sAs.Services.Players
+local RunService = sAs.Services.RunService
+local UserInputService = sAs.Services.UserInputService
+local Stats = sAs.Services.Stats
+local Lighting = sAs.Services.Lighting
+local visualGui = sAs.visualGui
+
+sAs.ESP = sAs.ESP or {}
+sAs.Chams = sAs.Chams or {}
+sAs.Monsters, sAs.Loot, sAs.Sellers, sAs.Crates = {}, {}, {}, {}
+local ESP = sAs.ESP
+local Chams = sAs.Chams
+local restoredCanCollide = {}
+
+-- ================= FOV CIRCLE =================
+sAs.fovFrame = mk("Frame", {
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.new(0, CAM.ViewportSize.X / 2, 0, CAM.ViewportSize.Y / 2),
+    Size = UDim2.new(0, 0, 0, 0),
+    BackgroundTransparency = 1,
+    BorderSizePixel = 0,
+    Visible = false,
+    Parent = visualGui,
+})
+corner(sAs.fovFrame, 9999)
+sAs.fovStroke = stroke(sAs.fovFrame, Config.accent, 0.25, 1.5)
+local fovFrame = sAs.fovFrame
+local fovStroke = sAs.fovStroke
+local curFovRadius = Config.aim_fov
+
+-- ================= PREDICATES =================
+local function isAliveMob(m)
+    local h = m:FindFirstChildOfClass("Humanoid")
+    return not (h and h.Health <= 0)
+end
+
+local function isSameTeam(plr)
+    local myTeam = LP.Team
+    local pTeam = plr.Team
+    if myTeam and pTeam and myTeam == pTeam then return true end
+    return false
+end
+
 local function isMob(o)
     if not o or not o:IsA("Model") or o == LP.Character or Players:GetPlayerFromCharacter(o) then return false end
-    if o:FindFirstChildOfClass("Humanoid") then return true end
     local n = string.lower(o.Name)
-    return n:find("monster") or n:find("bacteria") or n:find("hound")
+    if o:FindFirstChildOfClass("Humanoid") then return true end
+    if n:find("monster", 1, true) or n:find("zombie", 1, true) or n:find("bacteria", 1, true) or n:find("hound", 1, true) or n:find("enemy", 1, true) or n:find("boss", 1, true) or n:find("mob", 1, true) then
+        return true
+    end
+    return false
 end
 
-task.spawn(function()
-    while task.wait(1.5) do
-        local m = {}
-        local function scan(f)
-            for _, o in ipairs(f:GetChildren()) do
-                if isMob(o) and isAlive(o) then
-                    local p = o:FindFirstChild("Head") or o:FindFirstChild("HumanoidRootPart")
-                    if p then table.insert(m, {M=o, P=p}) end
-                elseif (o:IsA("Folder") or o:IsA("Model")) and o ~= LP.Character then scan(o) end
+local function isLoot(o)
+    if not o or not o:IsA("BasePart") then return false end
+    local n = string.lower(o.Name)
+    return n:find("gold", 1, true) or n:find("item", 1, true) or n:find("key", 1, true) or n:find("coin", 1, true) or n:find("gem", 1, true) or n:find("drop", 1, true) or n:find("weapon", 1, true) or n:find("cash", 1, true)
+end
+
+local function isSeller(o)
+    if not o or not o:IsA("Model") then return false end
+    local n = string.lower(o.Name)
+    return n:find("seller", 1, true) or n:find("shop", 1, true) or n:find("trader", 1, true) or n:find("vendor", 1, true) or n:find("merchant", 1, true) or n:find("npc", 1, true) or n:find("store", 1, true) or n:find("market", 1, true)
+end
+
+local function isCrate(o)
+    if not o or not (o:IsA("Model") or o:IsA("BasePart")) then return false end
+    local n = string.lower(o.Name)
+    return n:find("crate", 1, true) or n:find("chest", 1, true) or n:find("safe", 1, true) or n:find("lootbox", 1, true) or n:find("barrel", 1, true) or n:find("case", 1, true)
+end
+
+local function getParts(model)
+    if model:IsA("BasePart") then return model, model end
+    local head = model:FindFirstChild("Head")
+    local root = model:FindFirstChild("HumanoidRootPart")
+        or model:FindFirstChild("UpperTorso")
+        or model:FindFirstChild("Torso")
+        or head
+        or model:FindFirstChildOfClass("BasePart")
+    if not head then head = root end
+    return head, root
+end
+
+local function getModelHealth(model)
+    local hum = model:FindFirstChildOfClass("Humanoid")
+    if not hum then return nil, nil end
+    return hum.Health, hum.MaxHealth
+end
+
+local function rayVisible(model)
+    local ch = LP.Character
+    if not ch then return false end
+    local lpRoot = ch:FindFirstChild("HumanoidRootPart")
+    if not lpRoot then return false end
+    local targetPart
+    if model:IsA("BasePart") then
+        targetPart = model
+    else
+        targetPart = model:FindFirstChild("Head")
+            or model:FindFirstChild("HumanoidRootPart")
+            or model:FindFirstChildOfClass("BasePart")
+    end
+    if not targetPart then return false end
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = { ch, model }
+    local hit = Workspace:Raycast(lpRoot.Position, targetPart.Position - lpRoot.Position, params)
+    if not hit then return true end
+    return hit.Instance.Transparency > 0.5
+end
+
+-- ================= SKELETON =================
+local R15_PAIRS = {
+    {"Head", "UpperTorso"}, {"UpperTorso", "LowerTorso"},
+    {"UpperTorso", "LeftUpperArm"}, {"LeftUpperArm", "LeftLowerArm"}, {"LeftLowerArm", "LeftHand"},
+    {"UpperTorso", "RightUpperArm"}, {"RightUpperArm", "RightLowerArm"}, {"RightLowerArm", "RightHand"},
+    {"LowerTorso", "LeftUpperLeg"}, {"LeftUpperLeg", "LeftLowerLeg"}, {"LeftLowerLeg", "LeftFoot"},
+    {"LowerTorso", "RightUpperLeg"}, {"RightUpperLeg", "RightLowerLeg"}, {"RightLowerLeg", "RightFoot"},
+}
+local boneCache = setmetatable({}, { __mode = "k" })
+
+local function getBonePairs(model)
+    local cached = boneCache[model]
+    if cached then return cached end
+    local list = {}
+    local isR15 = model:FindFirstChild("UpperTorso") ~= nil
+    if isR15 then
+        for _, p in ipairs(R15_PAIRS) do
+            local a, b = model:FindFirstChild(p[1]), model:FindFirstChild(p[2])
+            if a and b and a:IsA("BasePart") and b:IsA("BasePart") then
+                table.insert(list, { a, b })
             end
         end
-        scan(Workspace); monsters = m
-    end
-end)
-
-local function makeESP(model, root)
-    local gui = mk("BillboardGui", { AlwaysOnTop=true, StudsOffset=Vector3.new(0,2.6,0), Size=UDim2.new(0, 120*Config.esp_size/100, 0, 24*Config.esp_size/100), Adornee=root, Parent=PARENT }, nil)
-    local hpBg = mk("Frame", { BackgroundColor3=Color3.fromRGB(30,30,30), BackgroundTransparency=0.25, BorderSizePixel=0, Size=UDim2.new(1,0,0,4) }, gui); corner(hpBg, 99)
-    local hpFill = mk("Frame", { BackgroundColor3=Color3.fromRGB(0,255,120), BorderSizePixel=0, Size=UDim2.new(1,0,1,0) }, hpBg); corner(hpFill, 99)
-    local nm = mk("TextLabel", { BackgroundTransparency=1, Size=UDim2.new(1,0,0,14), Position=UDim2.new(0,0,0,6), Font=FB, TextSize=11, TextColor3=Color3.fromRGB(245,247,250), TextStrokeTransparency=0.4 }, gui)
-    local ds = mk("TextLabel", { BackgroundTransparency=1, Size=UDim2.new(1,0,0,12), Position=UDim2.new(0,0,0,20), Font=FM, TextSize=10, TextColor3=Color3.fromRGB(200,200,200) }, gui)
-    espCache[model] = {gui=gui, hpFill=hpFill, hpBg=hpBg, name=nm, dist=ds}
-end
-
-local function removeESP(model) local d = espCache[model]; if d then d.gui:Destroy(); espCache[model]=nil end end
-
-task.spawn(function()
-    while task.wait(0.2) do
-        local lpR = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-        for m, d in pairs(espCache) do if not m.Parent then removeESP(m) end end
-        if lpR then
-            if Config.esp_players then
-                for _, plr in ipairs(Players:GetPlayers()) do
-                    if plr ~= LP and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
-                        local root = plr.Character.HumanoidRootPart
-                        local dist = (root.Position - lpR.Position).Magnitude
-                        if dist <= 500 then
-                            if not espCache[plr.Character] then makeESP(plr.Character, root) end
-                            local d = espCache[plr.Character]
-                            local h = plr.Character:FindFirstChildOfClass("Humanoid")
-                            local hp = h and (h.Health / math.max(h.MaxHealth, 1)) or 0
-                            d.name.Text = plr.Name
-                            d.dist.Text = "["..math.floor(dist).."m]"
-                            d.hpFill.Size = UDim2.new(math.clamp(hp,0,1),0,1,0)
-                        else removeESP(plr.Character) end
-                    end
-                end
-            else
-                for m in pairs(espCache) do if Players:GetPlayerFromCharacter(m) then removeESP(m) end end
+    else
+        local torso = model:FindFirstChild("Torso")
+        if torso and torso:IsA("BasePart") then
+            local head = model:FindFirstChild("Head")
+            if head and head:IsA("BasePart") then table.insert(list, { torso, head }) end
+            for _, nm in ipairs({"Left Arm", "Right Arm", "Left Leg", "Right Leg"}) do
+                local p = model:FindFirstChild(nm)
+                if p and p:IsA("BasePart") then table.insert(list, { torso, p }) end
             end
-            if Config.esp_monsters then
-                for _, d in ipairs(monsters) do
-                    if d.P and d.P.Parent then
-                        local dist = (d.P.Position - lpR.Position).Magnitude
-                        if dist <= 500 then
-                            if not espCache[d.M] then makeESP(d.M, d.P) end
-                            local e = espCache[d.M]
-                            local h = d.M:FindFirstChildOfClass("Humanoid")
-                            local hp = h and (h.Health / math.max(h.MaxHealth, 1)) or 0
-                            e.name.Text = d.M.Name
-                            e.dist.Text = "["..math.floor(dist).."m]"
-                            e.hpFill.Size = UDim2.new(math.clamp(hp,0,1),0,1,0)
-                        else removeESP(d.M) end
-                    end
+        end
+    end
+    if #list == 0 then
+        for _, d in ipairs(model:GetDescendants()) do
+            if d:IsA("Motor6D") then
+                local p0, p1 = d.Part0, d.Part1
+                if p0 and p1 and p0:IsA("BasePart") and p1:IsA("BasePart")
+                    and p0:IsDescendantOf(model) and p1:IsDescendantOf(model) then
+                    table.insert(list, { p0, p1 })
+                    if #list >= 24 then break end
                 end
             end
         end
     end
-end)
-
-local function makeChams(model)
-    local hl = mk("Highlight", { Adornee=model, FillColor=Config.accent, OutlineColor=Config.accent, FillTransparency=0.5, OutlineTransparency=0, DepthMode=Enum.HighlightDepthMode.AlwaysOnTop, Parent=PARENT }, nil)
-    chamsCache[model] = hl
+    boneCache[model] = list
+    return list
 end
-local function removeChams(model) local hl = chamsCache[model]; if hl then hl:Destroy(); chamsCache[model]=nil end end
 
-task.spawn(function()
-    while task.wait(0.2) do
-        if Config.chams then
-            local lpR = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-            if Config.chams_players then
-                for _, plr in ipairs(Players:GetPlayers()) do
-                    if plr ~= LP and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
-                        local dist = (plr.Character.HumanoidRootPart.Position - (lpR and lpR.Position or Vector3.new())).Magnitude
-                        if dist <= Config.chams_range then
-                            if not chamsCache[plr.Character] then makeChams(plr.Character) end
-                            chamsCache[plr.Character].FillColor = Config.accent
-                            chamsCache[plr.Character].OutlineColor = Config.accent
-                        else removeChams(plr.Character) end
-                    end
-                end
+-- ================= LINE / VISUAL OBJECTS =================
+local function newLine(parent, color, thick)
+    return mk("Frame", {
+        BackgroundColor3 = color,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Visible = false,
+        Parent = parent,
+    })
+end
+
+local function updateLine(line, p1, p2, thick, color, visible)
+    if not visible then line.Visible = false; return end
+    local delta = p2 - p1
+    local len = delta.Magnitude
+    if len < 1 then line.Visible = false; return end
+    local mid = (p1 + p2) / 2
+    line.Size = UDim2.new(0, len, 0, thick or 1.5)
+    line.Position = UDim2.new(0, mid.X, 0, mid.Y)
+    line.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+    line.BackgroundColor3 = color
+    line.Visible = true
+end
+
+local function createVisualObjects(color)
+    local box = mk("Frame", {
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Visible = false,
+        Parent = visualGui,
+    })
+    corner(box, 3)
+
+    local boxFill = mk("Frame", {
+        Size = UDim2.new(1,0,1,0),
+        BackgroundColor3 = color,
+        BackgroundTransparency = 0.88,
+        BorderSizePixel = 0,
+        Visible = false,
+        Parent = box,
+    })
+    corner(boxFill, 3)
+
+    local boxStroke = stroke(box, color, 0.15, Config.box_thick)
+    local boxGrad = gradient(boxStroke, color, Config.accent2, 45)
+
+    local hpBg = mk("Frame", {
+        Size = UDim2.new(0, 3, 1, 0),
+        Position = UDim2.new(0, -7, 0, 0),
+        BackgroundColor3 = Color3.fromRGB(20,20,30),
+        BackgroundTransparency = 0.3,
+        BorderSizePixel = 0,
+        Visible = false,
+        Parent = box,
+    })
+    corner(hpBg, 2)
+
+    local hpFill = mk("Frame", {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundColor3 = Color3.fromRGB(80, 255, 140),
+        BorderSizePixel = 0,
+        Parent = hpBg,
+    })
+    corner(hpFill, 2)
+
+    local tag = mk("TextLabel", {
+        Size = UDim2.new(0, 260, 0, 28),
+        BackgroundTransparency = 1,
+        TextColor3 = color,
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        TextStrokeTransparency = 0.2,
+        TextStrokeColor3 = Color3.new(0,0,0),
+        Visible = false,
+        Parent = visualGui,
+    })
+
+    local tracer = newLine(visualGui, color, Config.tracer_thick)
+    local bones = {}
+    for i = 1, 24 do bones[i] = newLine(visualGui, color, Config.skel_thick) end
+
+    local wp = mk("TextLabel", {
+        Size = UDim2.new(0, 44, 0, 44),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundColor3 = Color3.fromRGB(15,15,25),
+        BackgroundTransparency = 0.25,
+        Text = "➤",
+        TextColor3 = color,
+        Font = Enum.Font.GothamBold,
+        TextSize = 22,
+        BorderSizePixel = 0,
+        Visible = false,
+        Parent = visualGui,
+    })
+    corner(wp, 22)
+    stroke(wp, color, 0.4, 1.2)
+
+    local wpDist = mk("TextLabel", {
+        Size = UDim2.new(0, 70, 0, 16),
+        BackgroundTransparency = 1,
+        Text = "",
+        TextColor3 = color,
+        Font = Enum.Font.GothamBold,
+        TextSize = 10,
+        TextStrokeTransparency = 0.3,
+        Visible = false,
+        Parent = visualGui,
+    })
+
+    return {
+        box = box, fill = boxFill, stroke = boxStroke, grad = boxGrad,
+        hpBg = hpBg, hpFill = hpFill, tag = tag, tracer = tracer,
+        bones = bones, wp = wp, wpDist = wpDist,
+    }
+end
+
+function sAs.destroyVisual(v)
+    for _, obj in ipairs({ v.box, v.tag, v.tracer, v.wp, v.wpDist }) do
+        if obj then pcall(function() obj:Destroy() end) end
+    end
+    for _, b in ipairs(v.bones) do
+        if b then pcall(function() b:Destroy() end) end
+    end
+end
+
+local function updateVisual(model, v, color, name, dist)
+    if dist > Config.esp_max_dist then
+        v.box.Visible = false; v.tag.Visible = false; v.tracer.Visible = false
+        v.wp.Visible = false; v.wpDist.Visible = false
+        for _, b in ipairs(v.bones) do b.Visible = false end
+        return
+    end
+
+    local head, root = getParts(model)
+    if not head or not root then
+        v.box.Visible = false; v.tag.Visible = false; v.tracer.Visible = false
+        v.wp.Visible = false; v.wpDist.Visible = false
+        for _, b in ipairs(v.bones) do b.Visible = false end
+        return
+    end
+
+    local hp, hon = CAM:WorldToViewportPoint(head.Position)
+    local rp, ron = CAM:WorldToViewportPoint(root.Position)
+    local vp = CAM.ViewportSize
+    local onScreen = hon and ron and hp.Z > 0 and rp.Z > 0 and hp.X >= 0 and hp.X <= vp.X and hp.Y >= 0 and hp.Y <= vp.Y
+
+    if not onScreen then
+        v.box.Visible = false; v.tag.Visible = false; v.tracer.Visible = false
+        for _, b in ipairs(v.bones) do b.Visible = false end
+        if Config.waypoints then
+            local rel = CAM.CFrame:PointToObjectSpace(head.Position)
+            local dot = CAM.CFrame.LookVector:Dot(head.Position - CAM.CFrame.Position)
+            local rx = rel.X
+            local uy = -rel.Y
+            if dot < 0 then
+                if math.abs(rx) < 1e-3 and math.abs(uy) < 1e-3 then uy = 1 end
+                uy = -math.abs(uy) - 0.05
             end
-            if Config.chams_monsters then
-                for _, d in ipairs(monsters) do
-                    if d.M and d.M.Parent then
-                        local dist = (d.M:GetPivot().Position - (lpR and lpR.Position or Vector3.new())).Magnitude
-                        if dist <= Config.chams_range then
-                            if not chamsCache[d.M] then makeChams(d.M) end
-                        else removeChams(d.M) end
-                    end
-                end
-            end
+            local ang = math.atan2(uy, rx)
+            local R = Config.waypoint_radius
+            local px = vp.X / 2 + math.cos(ang) * R
+            local py = vp.Y / 2 - math.sin(ang) * R
+            v.wp.Position = UDim2.new(0, px, 0, py)
+            v.wp.Rotation = -math.deg(ang) + 90
+            v.wp.TextColor3 = color
+            v.wp.Visible = true
+            local st = v.wp:FindFirstChildOfClass("UIStroke")
+            if st then st.Color = color end
+            v.wpDist.Text = string.format("%dm", math.floor(dist))
+            v.wpDist.Position = UDim2.new(0, px - 35, 0, py + 24)
+            v.wpDist.TextColor3 = color
+            v.wpDist.Visible = true
         else
-            for m in pairs(chamsCache) do removeChams(m) end
+            v.wp.Visible = false; v.wpDist.Visible = false
         end
+        return
+    end
+    v.wp.Visible = false; v.wpDist.Visible = false
+
+    local bx, by, w, h
+    if head == root and model:IsA("BasePart") then
+        local sz = 20 * (Config.esp_size / 100)
+        w = sz; h = sz
+        bx = hp.X - w / 2; by = hp.Y - h / 2
+    else
+        h = math.abs(hp.Y - rp.Y) * (Config.esp_size / 100)
+        if h < 4 then h = 4 end
+        w = h * 0.52
+        bx = hp.X - w / 2
+        by = hp.Y - h * 0.15
+    end
+
+    v.box.Size = UDim2.new(0, w, 0, h)
+    v.box.Position = UDim2.new(0, bx, 0, by)
+    v.box.Visible = Config.esp_box
+    v.stroke.Thickness = Config.box_thick
+    v.stroke.Color = color
+    v.grad.Enabled = Config.esp_glow
+    v.grad.Color = ColorSequence.new(color, Config.accent2)
+    v.fill.BackgroundColor3 = color
+    v.fill.Visible = Config.esp_bg
+
+    local curHP, maxHP = getModelHealth(model)
+    if Config.esp_health and curHP and maxHP and maxHP > 0 then
+        local pct = math.clamp(curHP / maxHP, 0, 1)
+        v.hpBg.Visible = true
+        v.hpFill.Size = UDim2.new(1, 0, pct, 0)
+        v.hpFill.Position = UDim2.new(0, 0, 1 - pct, 0)
+        if pct > 0.6 then v.hpFill.BackgroundColor3 = Color3.fromRGB(80, 255, 140)
+        elseif pct > 0.3 then v.hpFill.BackgroundColor3 = Color3.fromRGB(255, 210, 70)
+        else v.hpFill.BackgroundColor3 = Color3.fromRGB(255, 70, 70) end
+    else
+        v.hpBg.Visible = false
+    end
+
+    local partsText = {}
+    if Config.esp_name then table.insert(partsText, name) end
+    if Config.esp_dist then table.insert(partsText, math.floor(dist) .. "m") end
+    if Config.esp_hp_text and curHP and maxHP then table.insert(partsText, math.floor(curHP) .. " HP") end
+    if #partsText > 0 then
+        v.tag.Text = table.concat(partsText, "  •  ")
+        v.tag.Position = UDim2.new(0, hp.X - 130, 0, by - 26)
+        v.tag.TextColor3 = color
+        v.tag.Visible = true
+    else
+        v.tag.Visible = false
+    end
+
+    if Config.esp_tracers then
+        local origin
+        if Config.tracer_pos == 1 then origin = Vector2.new(vp.X / 2, vp.Y)
+        elseif Config.tracer_pos == 2 then origin = Vector2.new(vp.X / 2, vp.Y / 2)
+        else origin = Vector2.new(vp.X / 2, 0) end
+        local dest = Vector2.new(hp.X, hp.Y)
+        updateLine(v.tracer, origin, dest, Config.tracer_thick, color, true)
+    else
+        v.tracer.Visible = false
+    end
+
+    if Config.esp_skeleton and not model:IsA("BasePart") then
+        local pairsList = getBonePairs(model)
+        local idx = 0
+        for _, pair in ipairs(pairsList) do
+            idx += 1
+            local line = v.bones[idx]
+            if line then
+                local p1, p2 = pair[1], pair[2]
+                local s1, on1 = CAM:WorldToViewportPoint(p1.Position)
+                local s2, on2 = CAM:WorldToViewportPoint(p2.Position)
+                if on1 and on2 and s1.Z > 0 and s2.Z > 0 then
+                    updateLine(line, Vector2.new(s1.X, s1.Y), Vector2.new(s2.X, s2.Y), Config.skel_thick, color, true)
+                else
+                    line.Visible = false
+                end
+            end
+        end
+        for i = idx + 1, #v.bones do v.bones[i].Visible = false end
+    else
+        for _, b in ipairs(v.bones) do b.Visible = false end
+    end
+end
+
+-- ================= SCANNER =================
+task.spawn(function()
+    while sAs.alive do
+        task.wait(1.5)
+        if not sAs.alive then break end
+        local m, l, s, c = {}, {}, {}, {}
+        local ok, desc = pcall(function() return Workspace:GetDescendants() end)
+        if ok and desc then
+            for _, o in ipairs(desc) do
+                if o == LP.Character then
+                    -- skip
+                elseif o:IsA("Model") then
+                    if isMob(o) then
+                        if isAliveMob(o) then table.insert(m, o) end
+                    elseif isSeller(o) then
+                        table.insert(s, o)
+                    elseif isCrate(o) then
+                        table.insert(c, o)
+                    end
+                elseif o:IsA("BasePart") then
+                    if isLoot(o) then table.insert(l, o)
+                    elseif isCrate(o) then table.insert(c, o) end
+                end
+            end
+        end
+        sAs.Monsters, sAs.Loot, sAs.Sellers, sAs.Crates = m, l, s, c
     end
 end)
 
-local function findClosestTarget()
-    local ctr = Vector2.new(Workspace.CurrentCamera.ViewportSize.X/2, Workspace.CurrentCamera.ViewportSize.Y/2)
-    local best, bestD = nil, Config.aim_fov
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= LP and plr.Character then
-            local head = plr.Character:FindFirstChild("Head")
-            if head then
-                local sp, on = Workspace.CurrentCamera:WorldToViewportPoint(head.Position)
-                if on then
-                    local md = (Vector2.new(sp.X, sp.Y) - ctr).Magnitude
-                    if md < bestD then bestD = md; best = head end
+-- ================= CHAMS =================
+local function updateChams()
+    if not Config.chams then
+        for model, hl in pairs(Chams) do
+            pcall(function() hl:Destroy() end)
+            Chams[model] = nil
+        end
+        return
+    end
+    local candidates = {}
+    local lpRoot = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+    if not lpRoot then return end
+
+    if Config.chams_players then
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LP and plr.Character then
+                if not (Config.esp_team_check or Config.aim_team_check) or not isSameTeam(plr) then
+                    local root = plr.Character:FindFirstChild("HumanoidRootPart") or plr.Character:FindFirstChild("Head")
+                    if root then
+                        local d = (root.Position - lpRoot.Position).Magnitude
+                        if d <= Config.chams_range then
+                            table.insert(candidates, { model = plr.Character, dist = d, isMonster = false })
+                        end
+                    end
                 end
             end
         end
     end
-    for _, d in ipairs(monsters) do
-        if d.P and d.P.Parent then
-            local sp, on = Workspace.CurrentCamera:WorldToViewportPoint(d.P.Position)
-            if on then
-                local md = (Vector2.new(sp.X, sp.Y) - ctr).Magnitude
-                if md < bestD then bestD = md; best = d.P end
+    if Config.chams_monsters then
+        for _, m in ipairs(sAs.Monsters) do
+            if m and m.Parent and isAliveMob(m) then
+                local root = m:FindFirstChild("HumanoidRootPart") or m:FindFirstChild("Head")
+                if root then
+                    local d = (root.Position - lpRoot.Position).Magnitude
+                    if d <= Config.chams_range then
+                        table.insert(candidates, { model = m, dist = d, isMonster = true })
+                    end
+                end
+            end
+        end
+    end
+    table.sort(candidates, function(a, b) return a.dist < b.dist end)
+
+    local used = {}
+    for i, cand in ipairs(candidates) do
+        if i > Config.chams_max then break end
+        local model = cand.model
+        local vis = rayVisible(model)
+        local clr
+        if Config.chams_health_color and not cand.isMonster then
+            local hp, maxhp = getModelHealth(model)
+            local pct = (hp and maxhp and maxhp > 0) and (hp / maxhp) or 1
+            if pct > 0.6 then clr = Color3.fromRGB(80, 255, 140)
+            elseif pct > 0.3 then clr = Color3.fromRGB(255, 210, 70)
+            else clr = Color3.fromRGB(255, 70, 70) end
+        else
+            clr = vis and Config.accent or Color3.fromRGB(255, 60, 60)
+            if cand.isMonster then clr = vis and Color3.fromRGB(80, 255, 150) or Color3.fromRGB(255, 60, 60) end
+        end
+
+        local hl = Chams[model]
+        if not hl then
+            hl = Instance.new("Highlight")
+            hl.Name = "sAs_Chams"
+            hl.Adornee = model
+            hl.Parent = visualGui
+            hl.FillTransparency = 1 - Config.chams_fill_trans / 100
+            hl.OutlineTransparency = Config.chams_outline and 0 or 1
+            hl.DepthMode = Config.chams_on_top and Enum.HighlightDepthMode.AlwaysOnTop or Enum.HighlightDepthMode.Occluded
+            Chams[model] = hl
+        end
+        hl.FillColor = clr
+        hl.OutlineColor = clr
+        hl.FillTransparency = 1 - Config.chams_fill_trans / 100
+        hl.OutlineTransparency = Config.chams_outline and 0 or 1
+        hl.DepthMode = Config.chams_on_top and Enum.HighlightDepthMode.AlwaysOnTop or Enum.HighlightDepthMode.Occluded
+        used[model] = true
+    end
+
+    for model, hl in pairs(Chams) do
+        if not used[model] or not model.Parent then
+            pcall(function() hl:Destroy() end)
+            Chams[model] = nil
+        end
+    end
+end
+
+-- ================= AIM =================
+local function findAimTarget()
+    local best, bestDist = nil, Config.aim_fov
+    local vp = CAM.ViewportSize
+    local center = Vector2.new(vp.X / 2, vp.Y / 2)
+    local camPos = CAM.CFrame.Position
+
+    local function checkModel(model, isMonster, ignoreTeam, plrObj)
+        if ignoreTeam and plrObj and isSameTeam(plrObj) then return end
+        local head, root = getParts(model)
+        if not head or not root then return end
+        local dist3 = (root.Position - camPos).Magnitude
+        if dist3 > Config.aim_max_dist then return end
+        if Config.aim_vis_check and not rayVisible(model) then return end
+
+        local targetPart
+        if Config.aim_part == 1 then targetPart = head
+        elseif Config.aim_part == 2 then targetPart = model:FindFirstChild("HumanoidRootPart") or model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso") or head
+        else
+            local spH = Vector2.new(CAM:WorldToViewportPoint(head.Position).X, CAM:WorldToViewportPoint(head.Position).Y)
+            local spR = Vector2.new(CAM:WorldToViewportPoint(root.Position).X, CAM:WorldToViewportPoint(root.Position).Y)
+            if (spH - center).Magnitude <= (spR - center).Magnitude then targetPart = head else targetPart = root end
+        end
+        if not targetPart then return end
+        local sp, on = CAM:WorldToViewportPoint(targetPart.Position)
+        if on and sp.Z > 0 then
+            local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+            if d < bestDist then
+                best = targetPart
+                bestDist = d
+            end
+        end
+    end
+
+    if Config.aim_players then
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LP and plr.Character then
+                checkModel(plr.Character, false, Config.aim_team_check, plr)
+            end
+        end
+    end
+    if Config.aim_monsters then
+        for _, m in ipairs(sAs.Monsters) do
+            if m and m.Parent and isAliveMob(m) then
+                checkModel(m, true, false, nil)
             end
         end
     end
     return best
 end
 
-RS.RenderStepped:Connect(function(dt)
-    local cam = Workspace.CurrentCamera
-    -- aim bot
-    if Config.aim then
-        local target = findClosestTarget()
+-- ================= MAIN LOOP =================
+local fpsAccum, fpsFrames = 0, 0
+local lastPing = 0
+
+UserInputService.JumpRequest:Connect(function()
+    if not sAs.alive or not Config.inf_jump then return end
+    local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+    if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+    if not sAs.alive then return end
+
+    local vp = CAM.ViewportSize
+    fpsAccum += dt
+    fpsFrames += 1
+    if fpsAccum >= 0.5 then
+        local fps = math.floor(fpsFrames / fpsAccum)
+        fpsAccum = 0; fpsFrames = 0
+        pcall(function()
+            local item = Stats.Network.ServerStatsItem["Data Ping"]
+            if item then lastPing = math.floor(item:GetValue() or 0) end
+        end)
+        sAs.hudText.Text = string.format("sAs_pop  |  %d FPS  |  %d ms", fps, lastPing)
+        if sAs.fpsStatLbl then sAs.fpsStatLbl.Text = tostring(fps) end
+        if sAs.pingStatLbl then sAs.pingStatLbl.Text = lastPing > 0 and tostring(lastPing) or "0" end
+    end
+
+    if sAs.activeCountLbl then
+        local cnt = 0
+        for k, v in pairs(Config) do
+            if type(v) == "boolean" and v and (k:find("esp") or k:find("chams") or k == "aim" or k == "speedhack" or k == "noclip" or k == "fly" or k == "fullbright" or k == "inf_jump" or k == "jumphack") then
+                cnt += 1
+            end
+        end
+        sAs.activeCountLbl.Text = tostring(cnt)
+    end
+
+    local targetRadius = Config.aim_circle and Config.aim_fov or 0
+    curFovRadius = curFovRadius + (targetRadius - curFovRadius) * math.clamp(dt * 12, 0, 1)
+    if Config.aim_circle and curFovRadius > 1 then
+        fovFrame.Visible = true
+        fovFrame.Position = UDim2.new(0, vp.X / 2, 0, vp.Y / 2)
+        fovFrame.Size = UDim2.new(0, curFovRadius * 2, 0, curFovRadius * 2)
+        fovStroke.Color = Config.accent
+    else
+        fovFrame.Visible = false
+    end
+
+    sAs.aimHoldBtn.Visible = Config.aim and Config.aim_hold
+    sAs.flyUpBtn.Visible = Config.fly
+    sAs.flyDownBtn.Visible = Config.fly
+
+    if Config.aim and (not Config.aim_hold or sAs.aimHeld or UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)) then
+        local target = findAimTarget()
         if target then
-            local targetCF = CFrame.new(cam.CFrame.Position, target.Position)
-            cam.CFrame = cam.CFrame:Lerp(targetCF, math.clamp(dt * (Config.aim_smooth / 5), 0, 1))
+            local smooth = math.clamp(1 - Config.aim_smooth / 32, 0.02, 0.98)
+            local camPos = CAM.CFrame.Position
+            local dir = (target.Position - camPos)
+            if dir.Magnitude > 0.1 then
+                local goal = CFrame.new(camPos, camPos + dir.Unit)
+                CAM.CFrame = CAM.CFrame:Lerp(goal, smooth)
+            end
         end
     end
-    -- aim circle
-    aimCircleGui.Enabled = Config.aim_circle
-    aimC.Size = UDim2.new(0, Config.aim_fov*2, 0, Config.aim_fov*2)
-    aimS.Color = Config.accent
-    -- speedhack / noclip
+
     local char = LP.Character
     if char then
         local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then hum.WalkSpeed = Config.speedhack and Config.speed or 16 end
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        if hum then
+            hum.WalkSpeed = Config.speedhack and Config.speed or 16
+            if Config.jumphack then
+                hum.UseJumpPower = true
+                hum.JumpPower = Config.jump_power
+            end
+        end
+
         if Config.noclip then
-            for _, p in ipairs(char:GetDescendants()) do if p:IsA("BasePart") then p.CanCollide = false end end
-        end
-    end
-    -- fullbright / nofog
-    if Config.fullbright then
-        Lighting.Ambient = Color3.fromRGB(255,255,255); Lighting.Brightness = 2
-    else
-        Lighting.Ambient = Color3.fromRGB(128,128,128); Lighting.Brightness = 1
-    end
-    if Config.fullbright then Lighting.FogStart = 0; Lighting.FogEnd = 100000 end
-end)
-
--- HUD click → toggle menu
-hud.MouseButton1Click:Connect(function()
-    if main.Visible then
-        tween(main, 0.22, { BackgroundTransparency = 1 })
-        task.delay(0.24, function() main.Visible = false; main.BackgroundTransparency = THEMES[Config.theme].bgT end)
-    else
-        main.Visible = true
-        main.BackgroundTransparency = 1
-        tween(main, 0.25, { BackgroundTransparency = THEMES[Config.theme].bgT })
-    end
-end)
-print("[sAs_pop] part 12: start")
-
--- ЛОКАЛИЗАЦИЯ НА ЛЕТУ
-local function refreshLanguage()
-    for _, obj in ipairs(PARENT:GetDescendants()) do
-        local lk = obj:GetAttribute("LocKey")
-        if lk then
-            local txt = resolveLoc(lk)
-            if obj:IsA("TextLabel") or obj:IsA("TextButton") then
-                obj.Text = txt
-            elseif obj:IsA("TextBox") then
-                obj.PlaceholderText = txt
+            for _, p in ipairs(char:GetDescendants()) do
+                if p:IsA("BasePart") and p.CanCollide then
+                    p.CanCollide = false
+                    restoredCanCollide[p] = true
+                end
+            end
+        else
+            for p, _ in pairs(restoredCanCollide) do
+                if p and p.Parent then p.CanCollide = true end
+                restoredCanCollide[p] = nil
             end
         end
-    end
-    if pageTitle then
-        local curKey = tabNames[currentTab] or "home_title"
-        pageTitle:SetAttribute("LocKey", curKey)
-        pageTitle.Text = resolveLoc(curKey)
-    end
-end
 
-print("[sAs_pop] part 12: refreshLanguage defined")
-
--- Язык в настройках на лету
-if langL and langL.MouseButton1Click then
-    langL.MouseButton1Click:Connect(function()
-        Config.language = "RU"
-        refreshLanguage()
-        showToast("toast_lang", Config.accent)
-    end)
-end
-if langR and langR.MouseButton1Click then
-    langR.MouseButton1Click:Connect(function()
-        Config.language = "EN"
-        refreshLanguage()
-        showToast("toast_lang", Config.accent)
-    end)
-end
-
-print("[sAs_pop] part 12: lang buttons connected")
-
--- Конфиги
-local CONFIG_PREFIX = "sAs_"
-local function saveCurrentConfig()
-    if not hasFS then return end
-    if not cfgIn or cfgIn.Text == "" then return end
-    pcall(function()
-        writefile(CONFIG_PREFIX..cfgIn.Text..".json", HttpService:JSONEncode({
-            accent = Config.accent, theme = Config.theme, language = Config.language,
-            esp_players = Config.esp_players, esp_monsters = Config.esp_monsters, esp_loot = Config.esp_loot, esp_sellers = Config.esp_sellers,
-            chams = Config.chams, chams_players = Config.chams_players, chams_monsters = Config.chams_monsters, chams_range = Config.chams_range,
-            aim = Config.aim, aim_circle = Config.aim_circle, aim_smooth = Config.aim_smooth, aim_fov = Config.aim_fov,
-            speedhack = Config.speedhack, speed = Config.speed, noclip = Config.noclip,
-            fullbright = Config.fullbright, esp_size = Config.esp_size,
-        }))
-    end)
-    showToast("toast_saved", Config.accent)
-end
-
-if saveBtn and saveBtn.MouseButton1Click then
-    saveBtn.MouseButton1Click:Connect(saveCurrentConfig)
-end
-
-if cfgRows then
-    for name, cr in pairs(cfgRows) do
-        if cr and cr.load and cr.load.MouseButton1Click then
-            cr.load.MouseButton1Click:Connect(function()
-                if not hasFS then return end
-                pcall(function()
-                    if isfile(CONFIG_PREFIX..name..".json") then
-                        local d = HttpService:JSONDecode(readfile(CONFIG_PREFIX..name..".json"))
-                        for k, v in pairs(d) do if Config[k] ~= nil then Config[k] = v end end
-                        showToast("toast_loaded", Config.accent)
-                    end
-                end)
-            end)
-        end
-        if cr and cr.del and cr.del.MouseButton1Click then
-            cr.del.MouseButton1Click:Connect(function()
-                if not hasFS then return end
-                pcall(function()
-                    if isfile(CONFIG_PREFIX..name..".json") then
-                        writefile(CONFIG_PREFIX..name..".json", "")
-                    end
-                end)
-                showToast("toast_deleted", Config.accent)
-            end)
-        end
-    end
-end
-
-print("[sAs_pop] part 12: configs connected")
-
--- Экспорт / Импорт
-if gC2 then
-    for _, b in ipairs(gC2:GetChildren()) do
-        if b:IsA("TextButton") then
-            local lk = b:GetAttribute("LocKey")
-            if lk == "io_export" then
-                b.MouseButton1Click:Connect(function()
-                    local data = {
-                        accent = Config.accent, theme = Config.theme, language = Config.language,
-                        esp_players = Config.esp_players, esp_monsters = Config.esp_monsters,
-                        chams = Config.chams, chams_players = Config.chams_players, chams_monsters = Config.chams_monsters,
-                        aim = Config.aim, aim_smooth = Config.aim_smooth, aim_fov = Config.aim_fov,
-                        speedhack = Config.speedhack, speed = Config.speed, noclip = Config.noclip,
-                    }
-                    pcall(function() setclipboard(HttpService:JSONEncode(data)) end)
-                    showToast("toast_exported", Config.accent)
-                end)
-            elseif lk == "io_import" then
-                b.MouseButton1Click:Connect(function()
-                    local ok, clip = pcall(function() return getclipboard() end)
-                    if ok and clip and clip ~= "" then
-                        pcall(function()
-                            local d = HttpService:JSONDecode(clip)
-                            for k, v in pairs(d) do if Config[k] ~= nil then Config[k] = v end end
-                            refreshLanguage()
-                        end)
-                        showToast("toast_imported", Config.accent)
-                    end
-                end)
+        if Config.fly and hrp then
+            hrp.Velocity = Vector3.new(0, 0, 0)
+            local camCF = CAM.CFrame
+            local move = Vector3.new(0, 0, 0)
+            if hum then
+                local md = hum.MoveDirection
+                if md.Magnitude > 0.05 then
+                    move += md * Config.fly_speed
+                end
             end
+            if UserInputService:IsKeyDown(Enum.KeyCode.W) then move += camCF.LookVector * Config.fly_speed end
+            if UserInputService:IsKeyDown(Enum.KeyCode.S) then move -= camCF.LookVector * Config.fly_speed end
+            if UserInputService:IsKeyDown(Enum.KeyCode.A) then move -= camCF.RightVector * Config.fly_speed end
+            if UserInputService:IsKeyDown(Enum.KeyCode.D) then move += camCF.RightVector * Config.fly_speed end
+            if UserInputService:IsKeyDown(Enum.KeyCode.Space) or sAs.flyUpHeld then move += Vector3.new(0, Config.fly_speed, 0) end
+            if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or sAs.flyDownHeld then move -= Vector3.new(0, Config.fly_speed, 0) end
+            hrp.Velocity = move
         end
     end
-end
 
-print("[sAs_pop] part 12: IO connected")
+    local active = {}
 
--- Быстрые действия
-if gH2 then
-    for _, b in ipairs(gH2:GetChildren()) do
-        if b:IsA("TextButton") then
-            local lk = b:GetAttribute("LocKey")
-            if lk == "q_panic" then
-                b.MouseButton1Click:Connect(function()
-                    for k, v in pairs(Config) do
-                        if type(v) == "boolean" then Config[k] = false end
-                    end
-                    showToast("toast_reset", Config.accent)
-                end)
-            elseif lk == "q_save" then
-                b.MouseButton1Click:Connect(function()
-                    saveCurrentConfig()
-                end)
-            end
-        end
-    end
-end
-
-print("[sAs_pop] part 12: quick actions connected")
-
--- Стеклянные блики
-if gS1 then
-    for _, b in ipairs(gS1:GetChildren()) do
-        if b:IsA("Frame") then
-            local lbl = b:FindFirstChildWhichIsA("TextLabel")
-            if lbl and lbl:GetAttribute("LocKey") == "look_glint" then
-                local btn = b:FindFirstChildWhichIsA("TextButton")
-                if btn then
-                    btn.MouseButton1Click:Connect(function()
-                        mainStroke.Transparency = Config.glass_glint and 0.86 or 1
-                    end)
+    if Config.esp_players then
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LP and plr.Character then
+                if not Config.esp_team_check or not isSameTeam(plr) then
+                    local model = plr.Character
+                    local v = ESP[model]
+                    if not v then v = createVisualObjects(Config.accent); ESP[model] = v end
+                    local vis = rayVisible(model)
+                    local clr = vis and Config.accent or Color3.fromRGB(255, 65, 65)
+                    local root = model:FindFirstChild("HumanoidRootPart") or model:FindFirstChild("Head")
+                    local dist = root and (root.Position - CAM.CFrame.Position).Magnitude or 0
+                    updateVisual(model, v, clr, plr.Name, dist)
+                    active[model] = true
                 end
             end
         end
     end
-end
 
--- Waypoints
-local waypointFolder = nil
-local waypointsList = {
-    { pos = Vector3.new(-731, 18, 679), text = "не шуми" },
-    { pos = Vector3.new(-1134, 20, 462), text = "лестницы" },
-    { pos = Vector3.new(-829, 10, -110), text = "главная база" }
-}
-local function updateWaypoints()
-    if Config.waypoints and not waypointFolder then
-        waypointFolder = mk("Folder", { Name = "sAs_Waypoints", Parent = Workspace }, nil)
-        for _, wp in ipairs(waypointsList) do
-            local m = mk("Part", { Shape=Enum.PartType.Ball, Size=Vector3.new(2,2,2), Position=wp.pos, Anchored=true, CanCollide=false, Material=Enum.Material.Neon, Color=Config.accent, Transparency=0 }, waypointFolder)
-            local bb = mk("BillboardGui", { Size=UDim2.new(0,100,0,40), StudsOffset=Vector3.new(0,2.5,0), AlwaysOnTop=true }, m)
-            mk("TextLabel", { Size=UDim2.new(1,0,1,0), BackgroundTransparency=1, Text=wp.text, TextColor3=Config.accent, Font=FB, TextSize=14 }, bb)
+    if Config.esp_monsters then
+        for _, m in ipairs(sAs.Monsters) do
+            if m and m.Parent and isAliveMob(m) then
+                local v = ESP[m]
+                if not v then v = createVisualObjects(Color3.fromRGB(80,255,150)); ESP[m] = v end
+                local vis = rayVisible(m)
+                local clr = vis and Color3.fromRGB(80,255,150) or Color3.fromRGB(255,65,65)
+                local root = m:FindFirstChild("HumanoidRootPart") or m:FindFirstChild("Head")
+                local dist = root and (root.Position - CAM.CFrame.Position).Magnitude or 0
+                updateVisual(m, v, clr, m.Name, dist)
+                active[m] = true
+            end
         end
-    elseif not Config.waypoints and waypointFolder then
-        waypointFolder:Destroy()
-        waypointFolder = nil
     end
-end
-task.spawn(function() while task.wait(1) do updateWaypoints() end end)
 
-print("[sAs_pop] part 12: waypoints started")
-
--- ЗАПУСК
-local function startMenu()
-    main.Visible = true
-    main.BackgroundTransparency = 1
-    tween(main, 0.3, { BackgroundTransparency = THEMES[Config.theme].bgT })
-    switchTab("home")
-end
-
-local function showSplash()
-    splashBg.Visible = true
-    splashCard.Visible = true
-    splashCard.BackgroundTransparency = 1
-    splashCard.Position = UDim2.new(0.5, 0, 0.5, 40)
-    refreshLanguage()
-    tween(splashCard, 0.4, { BackgroundTransparency = 0.06, Position = UDim2.new(0.5, 0, 0.5, 0) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-    local done = false
-    local function finish()
-        if done then return end
-        done = true
-        tween(splashCard, 0.3, { BackgroundTransparency = 1, Position = UDim2.new(0.5, 0, 0.5, -40) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-        tween(splashBg, 0.3, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-        task.delay(0.34, function()
-            splashGui:Destroy()
-            startMenu()
-        end)
+    if Config.esp_loot then
+        for _, o in ipairs(sAs.Loot) do
+            if o and o.Parent then
+                local v = ESP[o]
+                if not v then v = createVisualObjects(Color3.fromRGB(255,220,80)); ESP[o] = v end
+                local dist = (o.Position - CAM.CFrame.Position).Magnitude
+                updateVisual(o, v, Color3.fromRGB(255,220,80), o.Name, dist)
+                active[o] = true
+            end
+        end
     end
-    sEnter.MouseButton1Click:Connect(finish)
-    task.delay(3.0, finish)
-end
 
-confirmBtn.MouseButton1Click:Connect(function()
-    Config.language = selectedLang
-    refreshLanguage()
-    tween(langCard, 0.3, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-    tween(langStroke, 0.3, { Transparency = 1 })
-    task.delay(0.32, function()
-        langGui:Destroy()
-        showSplash()
-    end)
+    if Config.esp_sellers then
+        for _, o in ipairs(sAs.Sellers) do
+            if o and o.Parent then
+                local v = ESP[o]
+                if not v then v = createVisualObjects(Config.accent); ESP[o] = v end
+                local root = o:FindFirstChild("HumanoidRootPart") or o:FindFirstChild("Head") or o:FindFirstChildOfClass("BasePart")
+                local dist = root and (root.Position - CAM.CFrame.Position).Magnitude or 0
+                updateVisual(o, v, Config.accent, o.Name, dist)
+                active[o] = true
+            end
+        end
+    end
+
+    if Config.esp_crates then
+        for _, o in ipairs(sAs.Crates) do
+            if o and o.Parent then
+                local v = ESP[o]
+                if not v then v = createVisualObjects(Color3.fromRGB(255,170,60)); ESP[o] = v end
+                local root = o:IsA("BasePart") and o or o:FindFirstChildOfClass("BasePart")
+                local dist = root and (root.Position - CAM.CFrame.Position).Magnitude or 0
+                updateVisual(o, v, Color3.fromRGB(255,170,60), o.Name, dist)
+                active[o] = true
+            end
+        end
+    end
+
+    for model, v in pairs(ESP) do
+        if not active[model] or not model.Parent then
+            sAs.destroyVisual(v)
+            ESP[model] = nil
+        end
+    end
+
+    updateChams()
 end)
 
-print("[sAs_pop] part 12: confirmBtn connected")
+-- ================= INIT =================
+sAs.selectPage("home")
+if CAM then CAM.FieldOfView = Config.cam_fov end
+sAs.mainScale.Scale = Config.menu_scale / 100
+sAs.main.BackgroundTransparency = Config.glass / 100
+sAs.applyAccent()
+sAs.applyLanguage()
 
-refreshLanguage()
-print("[sAs_pop] v3.1 loaded — lang screen should be visible")
+print("[sAs_pop v6] PART 6 loaded — ALL SYSTEMS GO")
